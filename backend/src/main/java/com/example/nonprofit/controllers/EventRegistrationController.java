@@ -1,7 +1,10 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.dto.EventRegistrationOverview;
 import com.example.nonprofit.dto.EventRegistrationRequest;
 import com.example.nonprofit.dto.EventRegistrationResponse;
+import com.example.nonprofit.dto.EventRegistrationSummary;
+import com.example.nonprofit.event_facade.EventRegistrationFacade;
 import com.example.nonprofit.services.EventRegistrationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -13,9 +16,13 @@ import java.util.List;
 public class EventRegistrationController {
 
     private final EventRegistrationService service;
+    private final EventRegistrationFacade facade;
 
-    public EventRegistrationController(EventRegistrationService service) {
+    public EventRegistrationController(
+            EventRegistrationService service,
+            EventRegistrationFacade facade) {
         this.service = service;
+        this.facade = facade;
     }
 
     @GetMapping
@@ -36,10 +43,21 @@ public class EventRegistrationController {
         return service.getByEventId(eventId);
     }
 
+    @GetMapping("/overview/{eventId}")
+    public EventRegistrationOverview getEventOverview(@PathVariable Long eventId) {
+        return facade.getEventOverview(eventId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public EventRegistrationResponse create(@RequestBody EventRegistrationRequest request) {
-        return service.create(request);
+        return facade.registerForEvent(request).getRegistration();
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public EventRegistrationSummary register(@RequestBody EventRegistrationRequest request) {
+        return facade.registerForEvent(request);
     }
 
     @PutMapping("/{id}")
@@ -52,6 +70,6 @@ public class EventRegistrationController {
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
-        service.delete(id);
+        facade.cancelRegistration(id);
     }
 }

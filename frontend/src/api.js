@@ -662,3 +662,22 @@ export async function deleteVolunteerAssignment(id) {
     throw new Error(err.message || `Failed to delete volunteer assignment (${res.status})`);
   }
 }
+
+export async function registerForEvent(data) {
+  const res = await authenticatedFetch(`/event-registrations/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `Failed to register for event (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchEventRegistrationOverview(eventId) {
+  const res = await authenticatedFetch(`/event-registrations/overview/${eventId}`);
+  if (!res.ok) throw new Error(`Failed to fetch event registration overview`);
+  return res.json();
+}

@@ -107,6 +107,105 @@ export async function deleteDonation(id) {
   }
 }
 
+export async function deleteDonationPermanently(id) {
+  const res = await authenticatedFetch(`/donations/${id}/permanent`, { method: "DELETE" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `Failed to permanently delete donation (${res.status})`);
+  }
+}
+
+export async function cancelDonation(id) {
+  const res = await authenticatedFetch(`/donations/${id}/cancel`, { method: "POST" });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to cancel donation (${res.status})`);
+  return result;
+}
+
+export async function processDonationPayment(id, data) {
+  const res = await authenticatedFetch(`/donations/${id}/payments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to process payment (${res.status})`);
+  return result;
+}
+
+export async function confirmDonationReceipt(id) {
+  const res = await authenticatedFetch(`/donations/${id}/payments/confirm-receipt`, {
+    method: "POST",
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to confirm receipt (${res.status})`);
+  return result;
+}
+
+export async function updatePayment(id, data) {
+  const res = await authenticatedFetch(`/payments/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to update payment (${res.status})`);
+  return result;
+}
+
+export async function deletePayment(id) {
+  const res = await authenticatedFetch(`/payments/${id}`, { method: "DELETE" });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || `Failed to delete payment (${res.status})`);
+  }
+}
+
+export async function fetchAllRefunds() {
+  const res = await authenticatedFetch(`/refunds`);
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to load refunds (${res.status})`);
+  return result;
+}
+
+export async function startFullRefund(paymentId) {
+  const res = await authenticatedFetch(`/payments/${paymentId}/refunds`, { method: "POST" });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to start refund (${res.status})`);
+  return result;
+}
+
+export async function confirmRefund(refundId, data) {
+  const res = await authenticatedFetch(`/refunds/${refundId}/confirm`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(data),
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to confirm refund (${res.status})`);
+  return result;
+}
+
+export async function fetchAllPayments() {
+  const res = await authenticatedFetch(`/payments`);
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to load payments (${res.status})`);
+  return result;
+}
+
+export async function fetchDonationPayments(id) {
+  const res = await authenticatedFetch(`/donations/${id}/payments`);
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to load payment history (${res.status})`);
+  return result;
+}
+
+export async function fetchCurrentUser() {
+  const res = await authenticatedFetch(`/users/me`);
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || `Failed to load current user (${res.status})`);
+  return result;
+}
 export async function generateDonationDocument(id, type) {
   const res = await authenticatedFetch(
     `/donations/${id}/document?type=${encodeURIComponent(type)}`

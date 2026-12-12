@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchStatus, fetchDonationTypes, fetchDonors } from "./api.js";
+import { fetchStatus, fetchDonationTypes, fetchDonors, fetchCurrentUser } from "./api.js";
 import { initialData } from "./data.js";
 import { resources } from "./config.js";
 import Sidebar from "./components/Sidebar.jsx";
 import Overview from "./components/Overview.jsx";
 import ResourcePage from "./components/ResourcePage.jsx";
 import DonationPage from "./components/DonationPage.jsx";
+import PaymentsPage from "./components/PaymentsPage.jsx";
 import BeneficiaryPage from "./components/BeneficiaryPage.jsx";
 import EventPage from "./components/EventPage.jsx";
 import VolunteerPage from "./components/VolunteerPage.jsx";
@@ -24,6 +25,8 @@ export default function App() {
   const [backend, setBackend] = useState("checking");
   const [donationTypes, setDonationTypes] = useState([]);
   const [donors, setDonors] = useState([]);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [paymentFilterId, setPaymentFilterId] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const donationSubject = useRef(new DonationSubject()).current;
 
@@ -75,6 +78,12 @@ export default function App() {
 
     checkBackend();
 
+    fetchCurrentUser()
+      .then(setCurrentUser)
+      .catch((error) => {
+        console.error("Could not load current user:", error);
+      });
+
     fetchDonationTypes()
       .then(setDonationTypes)
       .catch((error) => {
@@ -97,6 +106,7 @@ export default function App() {
   const handleLogout = () => {
     localStorage.removeItem("token");
     setToken(null);
+    setCurrentUser(null);
     setPage("overview");
     setBackend("checking");
   };
@@ -114,7 +124,10 @@ export default function App() {
       <Announcement notifications={notifications} onDismiss={() => setNotifications([])} />
       <Sidebar
         page={page}
-        onNavigate={setPage}
+        onNavigate={(nextPage) => {
+          setPaymentFilterId(null);
+          setPage(nextPage);
+        }}
         backend={backend}
         onRetry={checkBackend}
       />
@@ -133,7 +146,14 @@ export default function App() {
             donors={donors}
             donationTypes={donationTypes}
             onDonationAdded={(donation) => donationSubject.notifyObservers(donation)}
+            isAdmin={currentUser?.role === "ADMIN"}
+            onOpenPayments={(donationId) => {
+              setPaymentFilterId(donationId);
+              setPage("payments");
+            }}
           />
+        ) : page === "payments" ? (
+          <PaymentsPage initialDonationId={paymentFilterId} isAdmin={currentUser?.role === "ADMIN"} />
         ) : page === "beneficiaries" ? (
           <BeneficiaryPage />
         ) : page === "events" ? (

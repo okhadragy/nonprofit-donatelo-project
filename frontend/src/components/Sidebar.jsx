@@ -7,7 +7,7 @@ const statusText = {
 };
 
 export default function Sidebar({ page, onNavigate, backend, onRetry }) {
-  const items = [["overview", "Overview"], ...Object.entries(resources).map(([k, c]) => [k, c.label])];
+  const items = [["overview", "Overview"], ...Object.entries(resources).map(([k, c]) => [k, c.label]), ["payments", "Payments"]];
 
   return (
     <aside className="sidebar">

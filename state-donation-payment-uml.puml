@@ -1,0 +1,166 @@
+﻿@startuml
+top to bottom direction
+scale max 4000*4000
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 60
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  ArrowColor #475569
+}
+hide empty members
+
+package "Donation Domain" {
+  class Donation <<Entity>> {
+    - id: Long
+    - amount: BigDecimal
+    - date: Date
+    - method: String
+    - status: DonationStatus <<persisted>>
+    - state: DonationState <<transient>>
+    + complete(): void
+    + cancel(): void
+    + refund(): void
+  }
+  enum DonationStatus {
+    PENDING
+    COMPLETED
+    CANCELLED
+    REFUNDED
+  }
+  interface DonationState <<State>> {
+    + complete(donation: Donation): void
+    + cancel(donation: Donation): void
+    + refund(donation: Donation): void
+    + getStatus(): DonationStatus
+  }
+  class PendingState <<ConcreteState>> {
+    + complete(donation: Donation): void
+    + cancel(donation: Donation): void
+    + refund(donation: Donation): void
+    + getStatus(): DonationStatus
+  }
+  class CompletedState <<ConcreteState>> {
+    + complete(donation: Donation): void
+    + cancel(donation: Donation): void
+    + refund(donation: Donation): void
+    + getStatus(): DonationStatus
+  }
+  class CancelledState <<ConcreteState>> {
+    + complete(donation: Donation): void
+    + cancel(donation: Donation): void
+    + refund(donation: Donation): void
+    + getStatus(): DonationStatus
+  }
+  class RefundedState <<ConcreteState>> {
+    + complete(donation: Donation): void
+    + cancel(donation: Donation): void
+    + refund(donation: Donation): void
+    + getStatus(): DonationStatus
+  }
+  DonationState <|.. PendingState
+  DonationState <|.. CompletedState
+  DonationState <|.. CancelledState
+  DonationState <|.. RefundedState
+  Donation --> "1" DonationState : current state
+  Donation ..> DonationStatus : persists / exposes
+}
+
+package "Payment Module" {
+  class Transaction <<Entity>> {
+    - id: Long
+    - type: TransactionType
+    - amount: BigDecimal
+    - method: String
+    - status: TransactionStatus
+    - providerReference: String
+    - failureReason: String
+    - createdAt: DateTime
+    - completedAt: DateTime
+    + succeed(providerReference: String): void
+    + fail(reason: String, providerReference: String): void
+  }
+  enum TransactionType {
+    PAYMENT
+    REFUND
+  }
+  enum TransactionStatus {
+    PENDING
+    SUCCEEDED
+    FAILED
+  }
+  class PaymentRequest <<DTO>> { 
+  - paymentToken: String 
+  }
+  class RefundConfirmationRequest <<DTO>> {
+    - status: TransactionStatus
+    - failureReason: String
+  }
+  class TransactionResponse <<DTO>> {
+    - transactionId: Long
+    - type: TransactionType
+    - originalTransactionId: Long
+    - donationId: Long
+    - amount: BigDecimal
+    - status: TransactionStatus
+    - failureReason: String
+  }
+  interface PaymentGateway <<Gateway Port>> {
+    + charge(amount: BigDecimal, paymentToken: String): GatewayResult
+  }
+  class GatewayResult <<DTO>> {
+    - successful: boolean
+    - providerReference: String
+    - failureReason: String
+  }
+  class PaymentService <<Service>> {
+    + processPayment(donationId: Long, request: PaymentRequest): TransactionResponse
+    + confirmReceipt(donationId: Long): TransactionResponse
+  }
+  class RefundService <<Service>> {
+    + startFullRefund(paymentId: Long): TransactionResponse
+    + confirmRefund(refundId: Long, request: RefundConfirmationRequest): TransactionResponse
+  }
+  interface TransactionRepository <<Repository>>
+  interface DonationRepository <<Repository>>
+
+  PaymentService --> PaymentGateway : requests charge
+  PaymentService --> TransactionRepository
+  PaymentService --> DonationRepository
+  RefundService --> TransactionRepository
+  RefundService --> DonationRepository : marks Refunded after every successful payment is refunded
+  Transaction "0..*" --> "0..1" Donation : payment belongs to
+  Transaction "0..*" --> "0..1" Transaction : refund refers to original payment
+  TransactionRepository "1" --> "0..*" Transaction : stores / loads
+  Transaction ..> TransactionType
+  Transaction ..> TransactionStatus
+  PaymentService ..> PaymentRequest
+  PaymentService ..> TransactionResponse
+  RefundService ..> RefundConfirmationRequest
+  RefundService ..> TransactionResponse
+  PaymentService ..> GatewayResult
+}
+
+package "REST API" {
+  class DonationPaymentController <<RestController>> {
+    + processPayment(donationId: Long, request: PaymentRequest): TransactionResponse
+    + confirmReceipt(donationId: Long): TransactionResponse
+    + getPayments(donationId: Long): List<TransactionResponse>
+  }
+  class PaymentController <<RestController>> {
+    + getAllPayments(): List<TransactionResponse>
+    + startFullRefund(paymentId: Long): TransactionResponse
+  }
+  class RefundController <<RestController>> {
+    + getAllRefunds(): List<TransactionResponse>
+    + confirmRefund(refundId: Long, request: RefundConfirmationRequest): TransactionResponse
+  }
+  DonationPaymentController --> PaymentService
+  PaymentController --> PaymentService
+  PaymentController --> RefundService
+  RefundController --> RefundService
+}
+@enduml

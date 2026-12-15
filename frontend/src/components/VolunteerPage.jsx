@@ -19,6 +19,7 @@ import {
   deleteVolunteerAssignment,
 } from "../api.js";
 import ConfirmModal from "./ConfirmModal.jsx";
+import { validateOptionalPhone } from "../phoneValidation.js";
 
 const pillClass = (value) =>
   ["Active", "Confirmed", "Attended"].includes(value)
@@ -246,6 +247,8 @@ export default function VolunteerPage() {
     setEditingVolunteer({
       id: v.id,
       name: v.name,
+      phone: v.phone || "",
+      phoneError: "",
       status: v.status || "Active",
       preferredRoleIds: v.preferredRoleIds ? [...v.preferredRoleIds] : [],
       qualificationIds: v.qualificationIds ? [...v.qualificationIds] : [],
@@ -272,11 +275,17 @@ export default function VolunteerPage() {
 
   const saveVolunteer = async (e) => {
     e.preventDefault();
+    const phoneCheck = validateOptionalPhone(editingVolunteer.phone);
+    if (!phoneCheck.valid) {
+      setEditingVolunteer({ ...editingVolunteer, phoneError: phoneCheck.error });
+      return;
+    }
     setIsSaving(true);
     setError(null);
     try {
       await updateVolunteer(editingVolunteer.id, {
         name: editingVolunteer.name,
+        phone: phoneCheck.value,
         status: editingVolunteer.status,
         preferredRoleIds: editingVolunteer.preferredRoleIds,
         qualificationIds: editingVolunteer.qualificationIds,
@@ -387,6 +396,7 @@ export default function VolunteerPage() {
     const term = searchQuery.toLowerCase();
     const nameMatch = (v.name || "").toLowerCase().includes(term);
     const emailMatch = (v.email || "").toLowerCase().includes(term);
+    const phoneMatch = (v.phone || "").toLowerCase().includes(term);
     const userMatch = (v.username || "").toLowerCase().includes(term);
     const roleMatch = (v.preferredRoles || []).some((r) =>
       r.toLowerCase().includes(term)
@@ -394,7 +404,7 @@ export default function VolunteerPage() {
     const qualMatch = (v.qualifications || []).some((q) =>
       q.toLowerCase().includes(term)
     );
-    return nameMatch || emailMatch || userMatch || roleMatch || qualMatch;
+    return nameMatch || emailMatch || phoneMatch || userMatch || roleMatch || qualMatch;
   });
 
   const selectedEventObj = events.find(
@@ -567,7 +577,7 @@ export default function VolunteerPage() {
                       <td>
                         <strong>{v.name}</strong>
                         <div style={{ fontSize: "0.8rem", color: "var(--muted)" }}>
-                          @{v.username} · {v.email}
+                          @{v.username} · {v.email}{v.phone ? ` · ${v.phone}` : ""}
                         </div>
                       </td>
                       <td>
@@ -961,6 +971,23 @@ export default function VolunteerPage() {
                   }
                 />
               </label>
+
+              <label style={{ marginTop: "10px" }}>
+                Phone Number (optional)
+                <input
+                  type="tel"
+                  value={editingVolunteer.phone}
+                  onChange={(e) =>
+                    setEditingVolunteer({ ...editingVolunteer, phone: e.target.value, phoneError: "" })
+                  }
+                  placeholder="e.g. +20 100 123 4567"
+                />
+              </label>
+              {editingVolunteer.phoneError && (
+                <p className="text-danger" role="alert" style={{ margin: "6px 0 0", fontSize: "0.88rem" }}>
+                  {editingVolunteer.phoneError}
+                </p>
+              )}
 
               <label style={{ marginTop: "10px" }}>
                 Status

@@ -206,6 +206,17 @@ export async function fetchCurrentUser() {
   if (!res.ok) throw new Error(result.message || `Failed to load current user (${res.status})`);
   return result;
 }
+
+export async function updateCurrentUserPhone(phone) {
+  const res = await authenticatedFetch(`/users/me`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ phone }),
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(result.message || result.error || `Failed to update phone number (${res.status})`);
+  return result;
+}
 export async function generateDonationDocument(id, type) {
   const res = await authenticatedFetch(
     `/donations/${id}/document?type=${encodeURIComponent(type)}`
@@ -778,5 +789,36 @@ export async function registerForEvent(data) {
 export async function fetchEventRegistrationOverview(eventId) {
   const res = await authenticatedFetch(`/event-registrations/overview/${eventId}`);
   if (!res.ok) throw new Error(`Failed to fetch event registration overview`);
+  return res.json();
+}
+
+// --- Admin Reports (Virtual Proxy) ---
+
+export async function fetchAdminReports() {
+  const res = await authenticatedFetch(`/reports`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || err.error || `Failed to load reports (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function fetchAdminReport(id) {
+  const res = await authenticatedFetch(`/reports/${encodeURIComponent(id)}`);
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || err.error || `Failed to load report (${res.status})`);
+  }
+  return res.json();
+}
+
+export async function refreshAdminReport(id) {
+  const res = await authenticatedFetch(`/reports/${encodeURIComponent(id)}/refresh`, {
+    method: "POST",
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.message || err.error || `Failed to refresh report (${res.status})`);
+  }
   return res.json();
 }

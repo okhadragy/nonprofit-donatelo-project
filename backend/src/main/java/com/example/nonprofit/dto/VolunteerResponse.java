@@ -12,6 +12,7 @@ public class VolunteerResponse {
     private Long id;
     private String name;
     private String email;
+    private String phone;
     private String username;
     private String status;
 
@@ -29,6 +30,7 @@ public class VolunteerResponse {
         dto.id = volunteer.getId();
         dto.name = volunteer.getName();
         dto.email = volunteer.getEmail();
+        dto.phone = volunteer.getPhone();
         dto.username = volunteer.getUsername();
         dto.status = volunteer.getStatus();
 
@@ -59,6 +61,10 @@ public class VolunteerResponse {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public String getUsername() {

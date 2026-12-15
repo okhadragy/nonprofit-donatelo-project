@@ -6,8 +6,13 @@ const statusText = {
   offline: "Backend offline",
 };
 
-export default function Sidebar({ page, onNavigate, backend, onRetry }) {
-  const items = [["overview", "Overview"], ...Object.entries(resources).map(([k, c]) => [k, c.label]), ["payments", "Payments"]];
+export default function Sidebar({ page, onNavigate, backend, onRetry, isAdmin }) {
+  const items = [
+    ["overview", "Overview"],
+    ...Object.entries(resources).map(([k, c]) => [k, c.label]),
+    ["payments", "Payments"],
+    ...(isAdmin ? [["reports", "Admin Reports"]] : []),
+  ];
 
   return (
     <aside className="sidebar">

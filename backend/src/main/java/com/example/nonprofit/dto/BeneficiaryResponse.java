@@ -7,6 +7,7 @@ public class BeneficiaryResponse {
     private Long id;
     private String name;
     private String email;
+    private String phone;
     private String username;
     private String city;
     private Long categoryId;
@@ -21,6 +22,7 @@ public class BeneficiaryResponse {
         dto.id = beneficiary.getId();
         dto.name = beneficiary.getName();
         dto.email = beneficiary.getEmail();
+        dto.phone = beneficiary.getPhone();
         dto.username = beneficiary.getUsername();
         dto.city = beneficiary.getCity();
         dto.status = beneficiary.getStatus();
@@ -43,6 +45,10 @@ public class BeneficiaryResponse {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public String getUsername() {

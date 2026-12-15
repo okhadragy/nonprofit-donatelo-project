@@ -179,6 +179,9 @@ public class VolunteerService {
         Volunteer volunteer = findVolunteerOrThrow(id);
 
         volunteer.setName(request.getName());
+        if (request.getPhone() != null) {
+            volunteer.setPhone(PhoneNumberValidator.normalizeAndValidate(request.getPhone()));
+        }
         if (request.getStatus() != null && !request.getStatus().isBlank()) {
             volunteer.setStatus(request.getStatus());
         }

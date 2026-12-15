@@ -69,6 +69,8 @@ public class BeneficiaryService {
 
         BeneficiaryCategory category = resolveCategory(request);
 
+        String normalizedPhone = PhoneNumberValidator.normalizeAndValidate(request.getPhone());
+
         Beneficiary beneficiary = new Beneficiary(
                 request.getName(),
                 email,
@@ -77,6 +79,7 @@ public class BeneficiaryService {
                 request.getCity(),
                 category,
                 status);
+        beneficiary.setPhone(normalizedPhone);
 
         Beneficiary saved = beneficiaryRepository.save(beneficiary);
         return BeneficiaryResponse.fromEntity(saved);
@@ -89,6 +92,9 @@ public class BeneficiaryService {
         existing.setName(request.getName());
         existing.setCity(request.getCity());
         existing.setCategory(resolveCategory(request));
+        if (request.getPhone() != null) {
+            existing.setPhone(PhoneNumberValidator.normalizeAndValidate(request.getPhone()));
+        }
 
         if (request.getStatus() != null && !request.getStatus().isBlank()) {
             existing.setStatus(request.getStatus());

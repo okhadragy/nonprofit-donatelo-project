@@ -49,6 +49,8 @@ public class AuthService {
                     HttpStatus.CONFLICT, "Email already exists");
         }
 
+        String normalizedPhone = PhoneNumberValidator.normalizeAndValidate(request.getPhone());
+
         User user;
         if ("VOLUNTEER".equalsIgnoreCase(request.getRole())) {
             user = new Volunteer(
@@ -63,6 +65,7 @@ public class AuthService {
                     request.getUsername(),
                     passwordEncoder.encode(request.getPassword()));
         }
+        user.setPhone(normalizedPhone);
 
         userRepository.save(user);
 

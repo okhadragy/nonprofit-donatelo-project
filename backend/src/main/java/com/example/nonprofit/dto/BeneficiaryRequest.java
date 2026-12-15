@@ -4,6 +4,7 @@ public class BeneficiaryRequest {
 
     private String name;
     private String email;
+    private String phone;
     private String username;
     private String city;
     private Long categoryId;
@@ -24,6 +25,14 @@ public class BeneficiaryRequest {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public String getUsername() {

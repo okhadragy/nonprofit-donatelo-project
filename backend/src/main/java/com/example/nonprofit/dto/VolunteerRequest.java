@@ -6,6 +6,7 @@ import java.util.List;
 public class VolunteerRequest {
 
     private String name;
+    private String phone;
     private String status;
     private List<Long> preferredRoleIds;
     private List<Long> qualificationIds;
@@ -26,6 +27,14 @@ public class VolunteerRequest {
 
     public void setName(String name) {
         this.name = name;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public String getStatus() {

@@ -12,6 +12,7 @@ import {
   fetchDistributions,
 } from "../api.js";
 import ConfirmModal from "./ConfirmModal.jsx";
+import { validateOptionalPhone } from "../phoneValidation.js";
 
 const pillClass = (value) =>
   ["Active", "Ongoing"].includes(value)
@@ -73,6 +74,8 @@ export default function BeneficiaryPage() {
       id: null,
       name: "",
       city: "",
+      phone: "",
+      phoneError: "",
       categoryId: beneficiaryCategories[0] ? String(beneficiaryCategories[0].id) : "",
       status: "Active",
     });
@@ -83,6 +86,8 @@ export default function BeneficiaryPage() {
       id: row.id,
       name: row.name,
       city: row.city,
+      phone: row.phone || "",
+      phoneError: "",
       categoryId: row.categoryId ? String(row.categoryId) : "",
       status: row.status,
     });
@@ -90,12 +95,18 @@ export default function BeneficiaryPage() {
 
   const saveBeneficiary = async (e) => {
     e.preventDefault();
+    const phoneCheck = validateOptionalPhone(editingBeneficiary.phone);
+    if (!phoneCheck.valid) {
+      setEditingBeneficiary({ ...editingBeneficiary, phoneError: phoneCheck.error });
+      return;
+    }
     setIsSaving(true);
     setError(null);
     try {
       const payload = {
         name: editingBeneficiary.name,
         city: editingBeneficiary.city,
+        phone: phoneCheck.value,
         categoryId: editingBeneficiary.categoryId ? Number(editingBeneficiary.categoryId) : null,
         status: editingBeneficiary.status,
       };
@@ -189,7 +200,7 @@ export default function BeneficiaryPage() {
   };
 
   const visibleBeneficiaries = beneficiaries.filter((b) =>
-    `${b.name} ${b.city} ${b.categoryName || ""} ${b.status}`.toLowerCase().includes(query.toLowerCase())
+    `${b.name} ${b.city} ${b.phone || ""} ${b.categoryName || ""} ${b.status}`.toLowerCase().includes(query.toLowerCase())
   );
 
   const visibleResources = resources.filter((r) =>
@@ -259,6 +270,7 @@ export default function BeneficiaryPage() {
                   <tr>
                     <th>Name</th>
                     <th>City</th>
+                    <th>Phone</th>
                     <th>Category</th>
                     <th>Status</th>
                     <th className="actions">Actions</th>
@@ -269,6 +281,7 @@ export default function BeneficiaryPage() {
                     <tr key={row.id}>
                       <td><strong>{row.name}</strong></td>
                       <td>{row.city}</td>
+                      <td>{row.phone || "—"}</td>
                       <td>{row.categoryName || "—"}</td>
                       <td><span className={pillClass(row.status)}>{row.status}</span></td>
                       <td className="actions">
@@ -351,6 +364,17 @@ export default function BeneficiaryPage() {
               <input type="text" required value={editingBeneficiary.city}
                 onChange={(e) => setEditingBeneficiary({ ...editingBeneficiary, city: e.target.value })} />
             </label>
+
+            <label>Phone (optional)
+              <input type="tel" value={editingBeneficiary.phone}
+                placeholder="e.g. +20 100 123 4567"
+                onChange={(e) => setEditingBeneficiary({ ...editingBeneficiary, phone: e.target.value, phoneError: "" })} />
+            </label>
+            {editingBeneficiary.phoneError && (
+              <p className="text-danger" role="alert" style={{ margin: 0, fontSize: "0.88rem" }}>
+                {editingBeneficiary.phoneError}
+              </p>
+            )}
 
             <label>Category
               <select

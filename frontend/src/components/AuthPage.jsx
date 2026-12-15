@@ -1,12 +1,14 @@
 
 import { useState } from "react";
 import { login, register } from "../api.js";
+import { validateOptionalPhone } from "../phoneValidation.js";
 
 export default function AuthPage({ onAuthenticated }) {
   const [mode, setMode] = useState("login");
   const [form, setForm] = useState({
     name: "",
     email: "",
+    phone: "",
     username: "",
     password: "",
     role: "DONOR",
@@ -24,13 +26,27 @@ export default function AuthPage({ onAuthenticated }) {
     setLoading(true);
 
     try {
+      let payload = {
+        username: form.username,
+        password: form.password,
+      };
+      if (mode === "register") {
+        const phoneCheck = validateOptionalPhone(form.phone);
+        if (!phoneCheck.valid) {
+          setError(phoneCheck.error);
+          setLoading(false);
+          return;
+        }
+        payload = {
+          ...form,
+          phone: phoneCheck.value || null,
+        };
+      }
+
       const result =
         mode === "login"
-          ? await login({
-              username: form.username,
-              password: form.password,
-            })
-          : await register(form);
+          ? await login(payload)
+          : await register(payload);
 
       // Adjust "token" if your AuthResponse uses a different field name.
       if (result?.token) {
@@ -84,6 +100,17 @@ export default function AuthPage({ onAuthenticated }) {
               placeholder="you@example.com"
               required
               autoComplete="email"
+            />
+
+            <label htmlFor="phone">Phone number (optional)</label>
+            <input
+              id="phone"
+              name="phone"
+              type="tel"
+              value={form.phone}
+              onChange={update}
+              placeholder="e.g. +20 100 123 4567"
+              autoComplete="tel"
             />
 
             <label htmlFor="role">I want to join as</label>

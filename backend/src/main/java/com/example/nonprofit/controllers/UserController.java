@@ -1,12 +1,17 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.dto.UserPhoneUpdateRequest;
 import com.example.nonprofit.dto.UserResponse;
+import com.example.nonprofit.models.users.User;
 import com.example.nonprofit.repositories.UserRepository;
+import com.example.nonprofit.services.PhoneNumberValidator;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -26,6 +31,19 @@ public class UserController {
                 .map(UserResponse::fromEntity)
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
                         org.springframework.http.HttpStatus.NOT_FOUND, "Current user not found"));
+    }
+
+    @PutMapping("/me")
+    public UserResponse updateCurrentUserPhone(
+            Authentication authentication,
+            @RequestBody(required = false) UserPhoneUpdateRequest request) {
+        User user = userRepository.findByUsername(authentication.getName())
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.NOT_FOUND, "Current user not found"));
+        String normalizedPhone = PhoneNumberValidator.normalizeAndValidate(
+                request != null ? request.getPhone() : null);
+        user.setPhone(normalizedPhone);
+        return UserResponse.fromEntity(userRepository.save(user));
     }
 
     /** Lists every user in the database (used by the registration attendee drop-down). */

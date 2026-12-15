@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { fetchStatus, fetchDonationTypes, fetchDonors, fetchCurrentUser } from "./api.js";
+import { fetchStatus, fetchDonationTypes, fetchDonors, fetchCurrentUser, updateCurrentUserPhone } from "./api.js";
+import { validateOptionalPhone } from "./phoneValidation.js";
 import { initialData } from "./data.js";
 import { resources } from "./config.js";
 import Sidebar from "./components/Sidebar.jsx";
@@ -10,6 +11,7 @@ import PaymentsPage from "./components/PaymentsPage.jsx";
 import BeneficiaryPage from "./components/BeneficiaryPage.jsx";
 import EventPage from "./components/EventPage.jsx";
 import VolunteerPage from "./components/VolunteerPage.jsx";
+import ReportsPage from "./components/ReportsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import Announcement from "./components/Announcement.jsx";
 import { DonationSubject } from "./observers/DonationSubject.js";
@@ -26,6 +28,7 @@ export default function App() {
   const [donationTypes, setDonationTypes] = useState([]);
   const [donors, setDonors] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
+  const [phoneModal, setPhoneModal] = useState(null);
   const [paymentFilterId, setPaymentFilterId] = useState(null);
   const [notifications, setNotifications] = useState([]);
   const donationSubject = useRef(new DonationSubject()).current;
@@ -107,8 +110,39 @@ export default function App() {
     localStorage.removeItem("token");
     setToken(null);
     setCurrentUser(null);
+    setPhoneModal(null);
     setPage("overview");
     setBackend("checking");
+  };
+
+  const openPhoneModal = () => {
+    setPhoneModal({
+      phone: currentUser?.phone || "",
+      error: "",
+      saving: false,
+    });
+  };
+
+  const saveAccountPhone = async (e) => {
+    e.preventDefault();
+    if (!phoneModal) return;
+    const phoneCheck = validateOptionalPhone(phoneModal.phone);
+    if (!phoneCheck.valid) {
+      setPhoneModal({ ...phoneModal, error: phoneCheck.error });
+      return;
+    }
+    setPhoneModal({ ...phoneModal, error: "", saving: true });
+    try {
+      const updatedUser = await updateCurrentUserPhone(phoneCheck.value);
+      setCurrentUser(updatedUser);
+      setPhoneModal(null);
+    } catch (err) {
+      setPhoneModal({
+        ...phoneModal,
+        error: err.message || "Failed to update phone number.",
+        saving: false,
+      });
+    }
   };
 
   const setRows = (key) => (rows) =>
@@ -130,10 +164,20 @@ export default function App() {
         }}
         backend={backend}
         onRetry={checkBackend}
+        isAdmin={currentUser?.role === "ADMIN"}
       />
 
       <main>
         <div className="app-account-bar">
+          {currentUser && (
+            <span className="app-account-user">
+              {currentUser.name || currentUser.username}
+              {currentUser.phone ? ` · ${currentUser.phone}` : " · No phone"}
+            </span>
+          )}
+          <button type="button" onClick={openPhoneModal}>
+            {currentUser?.phone ? "Edit phone" : "Add phone"}
+          </button>
           <button type="button" onClick={handleLogout}>
             Log out
           </button>
@@ -160,6 +204,8 @@ export default function App() {
           <EventPage />
         ) : page === "volunteers" ? (
           <VolunteerPage />
+        ) : page === "reports" ? (
+          <ReportsPage isAdmin={currentUser?.role === "ADMIN"} />
         ) : (
           <ResourcePage
             key={page}
@@ -169,6 +215,45 @@ export default function App() {
           />
         )}
       </main>
+
+      {phoneModal && (
+        <div className="overlay" onClick={() => setPhoneModal(null)}>
+          <form
+            className="modal"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={saveAccountPhone}
+          >
+            <h2>Account Phone Number</h2>
+            <p className="form-hint">Optional. Leave blank to remove your phone number.</p>
+            <label>
+              Phone number (optional)
+              <input
+                type="tel"
+                autoFocus
+                value={phoneModal.phone}
+                onChange={(e) => setPhoneModal({ ...phoneModal, phone: e.target.value, error: "" })}
+                placeholder="e.g. +20 100 123 4567"
+                autoComplete="tel"
+              />
+            </label>
+            {phoneModal.error && (
+              <p className="text-danger" role="alert" style={{ margin: 0 }}>
+                {phoneModal.error}
+              </p>
+            )}
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={() => setPhoneModal(null)}>
+                Cancel
+              </button>
+              <button type="submit" className="btn primary" disabled={phoneModal.saving}>
+                {phoneModal.saving ? "Saving…" : "Save"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

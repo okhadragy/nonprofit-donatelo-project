@@ -17,6 +17,8 @@ public abstract class User {
     @Column(unique = true, nullable = false)
     private String email;
 
+    private String phone;
+
     @Column(unique = true, nullable = false)
     private String username;
 
@@ -53,6 +55,10 @@ public abstract class User {
         return email;
     }
 
+    public String getPhone() {
+        return phone;
+    }
+
     /** Name to show in lists and messages (falls back to the username). */
     public String getDisplayName() {
         return name != null && !name.isBlank() ? name : username;
@@ -76,6 +82,10 @@ public abstract class User {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 
     public void setUsername(String username) {

@@ -11,6 +11,7 @@ public class UserResponse {
     private String name;
     private String username;
     private String email;
+    private String phone;
     private String role;
 
     public UserResponse() {
@@ -22,6 +23,7 @@ public class UserResponse {
         dto.name = user.getName();
         dto.username = user.getUsername();
         dto.email = user.getEmail();
+        dto.phone = user.getPhone();
         dto.role = user.getRole();
         return dto;
     }
@@ -40,6 +42,10 @@ public class UserResponse {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public String getRole() {

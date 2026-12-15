@@ -1,5 +1,6 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.access_proxy.AccessPolicy;
 import com.example.nonprofit.dto.TicketRequest;
 import com.example.nonprofit.dto.TicketResponse;
 import com.example.nonprofit.services.TicketService;
@@ -11,10 +12,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/tickets")
 public class TicketController {
+    private final AccessPolicy policy;
 
     private final TicketService service;
 
-    public TicketController(TicketService service) {
+    public TicketController(TicketService service, AccessPolicy policy) {
+        this.policy = policy;
         this.service = service;
     }
 
@@ -39,6 +42,7 @@ public class TicketController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public TicketResponse create(@RequestBody TicketRequest request) {
+        policy.requireAdmin();
         return service.create(request);
     }
 
@@ -46,12 +50,14 @@ public class TicketController {
     public TicketResponse update(
             @PathVariable Long id,
             @RequestBody TicketRequest request) {
+        policy.requireAdmin();
         return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
+        policy.requireAdmin();
         service.delete(id);
     }
 }

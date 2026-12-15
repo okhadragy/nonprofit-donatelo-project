@@ -1,11 +1,12 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.access_proxy.EventRegistrationOperations;
+
 import com.example.nonprofit.dto.EventRegistrationOverview;
 import com.example.nonprofit.dto.EventRegistrationRequest;
 import com.example.nonprofit.dto.EventRegistrationResponse;
 import com.example.nonprofit.dto.EventRegistrationSummary;
 import com.example.nonprofit.event_facade.EventRegistrationFacade;
-import com.example.nonprofit.services.EventRegistrationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,11 +16,11 @@ import java.util.List;
 @RequestMapping("/api/event-registrations")
 public class EventRegistrationController {
 
-    private final EventRegistrationService service;
+    private final EventRegistrationOperations service;
     private final EventRegistrationFacade facade;
 
     public EventRegistrationController(
-            EventRegistrationService service,
+            EventRegistrationOperations service,
             EventRegistrationFacade facade) {
         this.service = service;
         this.facade = facade;

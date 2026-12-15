@@ -1,5 +1,6 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.access_proxy.AccessPolicy;
 import com.example.nonprofit.dto.DecoratedEventResponse;
 import com.example.nonprofit.dto.EventCommunicationRequest;
 import com.example.nonprofit.dto.EventCommunicationResponse;
@@ -15,10 +16,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/events")
 public class EventController {
+    private final AccessPolicy policy;
 
     private final EventService service;
 
-    public EventController(EventService service) {
+    public EventController(EventService service, AccessPolicy policy) {
+        this.policy = policy;
         this.service = service;
     }
 
@@ -35,6 +38,7 @@ public class EventController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public EventResponse create(@RequestBody EventRequest request) {
+        policy.requireAdmin();
         return service.create(request);
     }
 
@@ -42,12 +46,14 @@ public class EventController {
     public EventResponse update(
             @PathVariable Long id,
             @RequestBody EventRequest request) {
+        policy.requireAdmin();
         return service.update(id, request);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
+        policy.requireAdmin();
         service.delete(id);
     }
 
@@ -82,6 +88,7 @@ public class EventController {
     public EventCommunicationResponse sendCommunication(
             @PathVariable Long id,
             @RequestBody(required = false) EventCommunicationRequest request) {
+        policy.requireAdmin();
         return service.sendEventCommunication(id, request != null ? request : new EventCommunicationRequest());
     }
 
@@ -89,6 +96,7 @@ public class EventController {
     public EventCommunicationResponse sendReminder(
             @PathVariable Long id,
             @RequestBody(required = false) EventCommunicationRequest request) {
+        policy.requireAdmin();
         if (request == null) {
             request = new EventCommunicationRequest();
             request.setType("REMINDER");
@@ -103,6 +111,7 @@ public class EventController {
     public EventResponse saveDecorators(
             @PathVariable Long id,
             @RequestBody EventDecoratorSettings settings) {
+        policy.requireAdmin();
         return service.saveDecorators(id, settings);
     }
 }

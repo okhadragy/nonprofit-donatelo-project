@@ -39,7 +39,7 @@ const DEFAULT_DECORATORS = {
 
 const userLabel = (u) => u.name || u.username;
 
-export default function EventPage() {
+export default function EventPage({ isAdmin }) {
   const [activeTab, setActiveTab] = useState("events");
 
   const [events, setEvents] = useState([]);
@@ -460,21 +460,27 @@ export default function EventPage() {
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
           {activeTab === "events" ? (
-            <button className="btn primary" onClick={openAddEvent}>
-              + Add Event
-            </button>
+            isAdmin && (
+              <button className="btn primary" onClick={openAddEvent}>
+                + Add Event
+              </button>
+            )
           ) : activeTab === "tickets" ? (
-            <button className="btn primary" onClick={openAddTicket}>
-              + Add Ticket
-            </button>
+            isAdmin && (
+              <button className="btn primary" onClick={openAddTicket}>
+                + Add Ticket
+              </button>
+            )
           ) : activeTab === "registrations" ? (
             <button className="btn primary" onClick={openAddRegistration}>
               + Register Attendee
             </button>
           ) : (
-            <button className="btn primary" onClick={openAddCategory}>
-              + Add Category
-            </button>
+            isAdmin && (
+              <button className="btn primary" onClick={openAddCategory}>
+                + Add Category
+              </button>
+            )
           )}
         </div>
       </header>
@@ -588,8 +594,8 @@ export default function EventPage() {
                     <th>Date</th>
                     <th>Location</th>
                     <th>Status</th>
-                    <th>Pattern Actions</th>
-                    <th>Manage</th>
+                    {isAdmin && <th>Pattern Actions</th>}
+                    {isAdmin && <th>Manage</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -604,6 +610,8 @@ export default function EventPage() {
                         <td>
                           <span className={pillClass(r.status)}>{r.status}</span>
                         </td>
+                        {isAdmin && (
+                        <>
                         <td>
                           <div style={{ display: "flex", gap: "6px" }}>
                             <button
@@ -648,6 +656,8 @@ export default function EventPage() {
                             </button>
                           </div>
                         </td>
+                        </>
+                        )}
                       </tr>
                     );
                   })}
@@ -669,7 +679,7 @@ export default function EventPage() {
                     <th>Ticket Name</th>
                     <th>Price</th>
                     <th>Associated Event</th>
-                    <th>Actions</th>
+                    {isAdmin && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -678,6 +688,7 @@ export default function EventPage() {
                       <td><strong>{t.name}</strong></td>
                       <td>${Number(t.price).toLocaleString()}</td>
                       <td>{t.eventTitle || "—"}</td>
+                      {isAdmin && (
                       <td>
                         <div className="row-actions">
                           <button
@@ -702,6 +713,7 @@ export default function EventPage() {
                           </button>
                         </div>
                       </td>
+                      )}
                     </tr>
                   ))}
                   {visibleTickets.length === 0 && (
@@ -780,7 +792,7 @@ export default function EventPage() {
                   <tr>
                     <th>Category Name</th>
                     <th>Associated Events Count</th>
-                    <th>Actions</th>
+                    {isAdmin && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -790,6 +802,7 @@ export default function EventPage() {
                       <tr key={c.id}>
                         <td><strong>{c.name}</strong></td>
                         <td>{count}</td>
+                        {isAdmin && (
                         <td>
                           <div className="row-actions">
                             <button
@@ -814,6 +827,7 @@ export default function EventPage() {
                             </button>
                           </div>
                         </td>
+                        )}
                       </tr>
                     );
                   })}

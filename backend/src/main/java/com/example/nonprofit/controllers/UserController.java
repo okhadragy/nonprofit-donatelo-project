@@ -1,5 +1,6 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.access_proxy.AccessPolicy;
 import com.example.nonprofit.dto.UserResponse;
 import com.example.nonprofit.repositories.UserRepository;
 import java.util.Comparator;
@@ -15,9 +16,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserRepository userRepository;
+    private final AccessPolicy policy;
 
-    public UserController(UserRepository userRepository) {
+    public UserController(UserRepository userRepository, AccessPolicy policy) {
         this.userRepository = userRepository;
+        this.policy = policy;
     }
 
     @GetMapping("/me")
@@ -31,7 +34,9 @@ public class UserController {
     /** Lists every user in the database (used by the registration attendee drop-down). */
     @GetMapping
     public List<UserResponse> getAll() {
+        var me = policy.currentUser();
         return userRepository.findAll().stream()
+                .filter(user -> policy.isAdmin(me) || user.getId().equals(me.getId()))
                 .map(UserResponse::fromEntity)
                 .sorted(Comparator.comparing(
                         (UserResponse u) -> u.getName() == null ? "" : u.getName().toLowerCase()))

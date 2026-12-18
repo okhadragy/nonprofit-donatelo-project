@@ -131,10 +131,11 @@ public class DataInitializer {
                 ResourceCategory eduCat = resourceCategoryRepository.findByNameIgnoreCase("Education").orElse(null);
                 ResourceCategory healthCat = resourceCategoryRepository.findByNameIgnoreCase("Health").orElse(null);
 
-                resourceRepository.save(new Resource("Emergency Food Box", "Monthly staples box with rice, oil, sugar and canned food", foodCat));
-                resourceRepository.save(new Resource("Winter Jacket & Blanket", "Thermal adult jacket and heavy wool blanket", clothCat));
-                resourceRepository.save(new Resource("Student Backpack & Stationery", "Standard school backpack with notebooks and pencil kit", eduCat));
-                resourceRepository.save(new Resource("First Aid & Medicine Kit", "Basic first aid kit with pain relief and antiseptic supplies", healthCat));
+                // last argument = units in stock (First Aid starts low to demo "Restock Low Stock")
+                resourceRepository.save(new Resource("Emergency Food Box", "Monthly staples box with rice, oil, sugar and canned food", foodCat, 40));
+                resourceRepository.save(new Resource("Winter Jacket & Blanket", "Thermal adult jacket and heavy wool blanket", clothCat, 15));
+                resourceRepository.save(new Resource("Student Backpack & Stationery", "Standard school backpack with notebooks and pencil kit", eduCat, 25));
+                resourceRepository.save(new Resource("First Aid & Medicine Kit", "Basic first aid kit with pain relief and antiseptic supplies", healthCat, 3));
             }
 
             // Seed sample distribution

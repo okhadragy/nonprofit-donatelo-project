@@ -6,6 +6,10 @@ public class ResourceRequest {
     private String description;
     private Long categoryId;
     private String category;
+    private Integer quantityInStock;
+
+    public Integer getQuantityInStock() { return quantityInStock; }
+    public void setQuantityInStock(Integer quantityInStock) { this.quantityInStock = quantityInStock; }
 
     public String getName() {
         return name;

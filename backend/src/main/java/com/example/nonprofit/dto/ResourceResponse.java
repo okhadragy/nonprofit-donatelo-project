@@ -9,6 +9,7 @@ public class ResourceResponse {
     private String description;
     private Long categoryId;
     private String categoryName;
+    private int quantityInStock;
 
     public ResourceResponse() {
     }
@@ -18,6 +19,7 @@ public class ResourceResponse {
         dto.id = resource.getId();
         dto.name = resource.getName();
         dto.description = resource.getDescription();
+        dto.quantityInStock = resource.getQuantityInStock();
 
         if (resource.getCategory() != null) {
             dto.categoryId = resource.getCategory().getId();
@@ -46,4 +48,6 @@ public class ResourceResponse {
     public String getCategoryName() {
         return categoryName;
     }
+
+    public int getQuantityInStock() { return quantityInStock; }
 }

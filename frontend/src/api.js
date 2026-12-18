@@ -310,45 +310,33 @@ export async function createResource(data) {
   return res.json();
 }
 
-export async function updateResource(id, data) {
-  const res = await authenticatedFetch(`/resources/${id}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || `Failed to update resource (${res.status})`);
-  }
-  return res.json();
-}
-
-export async function deleteResource(id) {
-  const res = await authenticatedFetch(`/resources/${id}`, {
-    method: "DELETE",
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || `Failed to delete resource (${res.status})`);
-  }
-}
-
-export async function distributeResource(data) {
-  const res = await authenticatedFetch(`/resources/distribute`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message || `Failed to distribute resource (${res.status})`);
-  }
-  return res.json();
-}
-
 export async function fetchDistributions() {
   const res = await authenticatedFetch(`/resources/distributions`);
   if (!res.ok) throw new Error(`Failed to fetch distributions`);
+  return res.json();
+}
+
+// --- Resource commands (Command Pattern): distribute, restock, macro restock, undo, history ---
+
+async function postResourceCommand(path, body = {}) {
+  const res = await authenticatedFetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+  return data;
+}
+
+export const distributeResource = (data) => postResourceCommand(`/resources/distribute`, data);
+export const restockResource = (id, quantity) => postResourceCommand(`/resources/${id}/restock`, { quantity });
+export const restockLowStockResources = (quantity, threshold) => postResourceCommand(`/resources/restock-low-stock`, { quantity, threshold });
+export const undoLastResourceCommand = () => postResourceCommand(`/resources/commands/undo`);
+
+export async function fetchResourceCommandHistory() {
+  const res = await authenticatedFetch(`/resources/commands`);
+  if (!res.ok) throw new Error(`Failed to fetch action history`);
   return res.json();
 }
 

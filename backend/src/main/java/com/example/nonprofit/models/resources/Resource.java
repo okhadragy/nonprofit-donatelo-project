@@ -20,13 +20,18 @@ public class Resource {
     @JoinColumn(name = "resource_category_id")
     private ResourceCategory category;
 
+    /** Units available to distribute (changed by the Command pattern's receiver). */
+    @Column(nullable = false)
+    private int quantityInStock = 0;
+
     public Resource() {
     }
 
-    public Resource(String name, String description, ResourceCategory category) {
+    public Resource(String name, String description, ResourceCategory category, int quantityInStock) {
         this.name = name;
         this.description = description;
         this.category = category;
+        this.quantityInStock = quantityInStock;
     }
 
     public Long getId() {
@@ -56,4 +61,7 @@ public class Resource {
     public void setCategory(ResourceCategory category) {
         this.category = category;
     }
+
+    public int getQuantityInStock() { return quantityInStock; }
+    public void setQuantityInStock(int quantityInStock) { this.quantityInStock = quantityInStock; }
 }

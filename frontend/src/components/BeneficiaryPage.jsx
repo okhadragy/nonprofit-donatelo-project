@@ -10,6 +10,10 @@ import {
   fetchResourceCategories,
   distributeResource,
   fetchDistributions,
+  restockResource,
+  restockLowStockResources,
+  undoLastResourceCommand,
+  fetchResourceCommandHistory,
 } from "../api.js";
 import ConfirmModal from "./ConfirmModal.jsx";
 import { validateOptionalPhone } from "../phoneValidation.js";
@@ -20,6 +24,14 @@ const pillClass = (value) =>
     : ["Planned", "Waitlist", "Pending"].includes(value)
     ? "pill warn"
     : "pill";
+
+const LOW_STOCK = 5; // below this a resource is "low stock" (same default as the backend)
+const stockPill = (qty) =>
+  qty <= 0 ? <span className="pill bad">Out of stock</span>
+    : qty < LOW_STOCK ? <span className="pill warn">{qty} (low)</span>
+    : <span className="pill good">{qty}</span>;
+const ErrorLine = ({ message }) =>
+  message ? <p className="text-danger" role="alert" style={{ margin: 0, fontSize: "0.88rem" }}>{message}</p> : null;
 
 export default function BeneficiaryPage() {
   const [activeTab, setActiveTab] = useState("beneficiaries");
@@ -37,6 +49,9 @@ export default function BeneficiaryPage() {
   const [editingBeneficiary, setEditingBeneficiary] = useState(null);
   const [editingResource, setEditingResource] = useState(null);
   const [distributeModal, setDistributeModal] = useState(null);
+  const [restockModal, setRestockModal] = useState(null); // { resource (null = all low stock), quantity, error }
+  const [history, setHistory] = useState({ canUndo: false, entries: [] });
+  const [notice, setNotice] = useState(null);
 
   const [deletingItem, setDeletingItem] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -46,18 +61,20 @@ export default function BeneficiaryPage() {
     setLoading(true);
     setError(null);
     try {
-      const [bData, bCats, rData, rCats, dData] = await Promise.all([
+      const [bData, bCats, rData, rCats, dData, hData] = await Promise.all([
         fetchBeneficiaries(),
         fetchBeneficiaryCategories(),
         fetchResources(),
         fetchResourceCategories(),
         fetchDistributions(),
+        fetchResourceCommandHistory(),
       ]);
       setBeneficiaries(bData);
       setBeneficiaryCategories(bCats);
       setResources(rData);
       setResourceCategories(rCats);
       setDistributions(dData);
+      setHistory(hData);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -131,6 +148,7 @@ export default function BeneficiaryPage() {
       name: "",
       description: "",
       categoryId: resourceCategories[0] ? String(resourceCategories[0].id) : "",
+      quantityInStock: 0,
     });
   };
 
@@ -138,11 +156,13 @@ export default function BeneficiaryPage() {
     e.preventDefault();
     setIsSaving(true);
     setError(null);
+    setNotice(null);
     try {
       const payload = {
         name: editingResource.name,
         description: editingResource.description,
         categoryId: editingResource.categoryId ? Number(editingResource.categoryId) : null,
+        quantityInStock: Number(editingResource.quantityInStock) || 0,
       };
 
       await createResource(payload);
@@ -155,31 +175,67 @@ export default function BeneficiaryPage() {
     }
   };
 
-  const openDistributeModal = () => {
-    setDistributeModal({
-      beneficiaryId: beneficiaries[0] ? String(beneficiaries[0].id) : "",
-      resourceId: resources[0] ? String(resources[0].id) : "",
-      quantity: 1,
-    });
-  };
+  // ---------- Command Pattern actions (each becomes a command object on the backend) ----------
 
-  const saveDistribution = async (e) => {
-    e.preventDefault();
+  const lowStock = resources.filter((r) => r.quantityInStock < LOW_STOCK);
+
+  // Sends one command; on success closes the dialog, reloads and shows the message, else shows the error in the dialog.
+  const runCommand = async (request, setModal, message) => {
     setIsSaving(true);
-    setError(null);
     try {
-      await distributeResource({
-        resourceId: Number(distributeModal.resourceId),
-        beneficiaryId: Number(distributeModal.beneficiaryId),
-        quantity: Number(distributeModal.quantity) || 1,
-      });
-      setDistributeModal(null);
+      const result = await request();
+      setModal(null);
       await loadAll();
+      setNotice(`${message(result)} You can undo this.`);
     } catch (err) {
-      setError(err.message);
+      setModal((m) => m && { ...m, error: err.message });
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const openDistributeModal = () =>
+    setDistributeModal({
+      beneficiaryId: String(beneficiaries[0]?.id ?? ""),
+      resourceId: String(resources.find((r) => r.quantityInStock > 0)?.id ?? ""),
+      quantity: 1,
+    });
+
+  const saveDistribution = (e) => {
+    e.preventDefault();
+    const { resourceId, beneficiaryId, quantity } = distributeModal;
+    runCommand(
+      () => distributeResource({ resourceId: Number(resourceId), beneficiaryId: Number(beneficiaryId), quantity: Number(quantity) }),
+      setDistributeModal,
+      (d) => `Distributed ${d.quantity} × ${d.resourceName} to ${d.beneficiaryName}.`
+    );
+  };
+
+  // resource = null means "restock all low-stock resources" (one MacroCommand)
+  const openRestock = (resource = null) => setRestockModal({ resource, quantity: 10 });
+
+  const saveRestock = (e) => {
+    e.preventDefault();
+    const { resource } = restockModal;
+    const qty = Number(restockModal.quantity);
+    runCommand(
+      () => (resource ? restockResource(resource.id, qty) : restockLowStockResources(qty, LOW_STOCK)),
+      setRestockModal,
+      () => (resource ? `Restocked ${qty} × ${resource.name}.` : `Restocked ${lowStock.length} low-stock resource(s) by ${qty} each (one macro command).`)
+    );
+  };
+
+  const undoLastAction = async () => {
+    setIsSaving(true);
+    let failure = null;
+    try {
+      await undoLastResourceCommand();
+    } catch (err) {
+      failure = err.message;
+    }
+    await loadAll(); // refresh stock and the Undo button either way
+    failure ? setError(failure) : setNotice(`Undone: ${history.undoDescription}`);
+    setIsSaving(false);
   };
 
   const confirmDelete = async () => {
@@ -211,6 +267,12 @@ export default function BeneficiaryPage() {
     `${d.beneficiaryName || ""} ${d.resourceName || ""} ${d.distributionDate || ""}`.toLowerCase().includes(query.toLowerCase())
   );
 
+  const visibleHistory = history.entries.filter((h) =>
+    `${h.action} ${h.commandType} ${h.description}`.toLowerCase().includes(query.toLowerCase())
+  );
+
+  const selectedResource = resources.find((r) => String(r.id) === String(distributeModal?.resourceId));
+
   return (
     <>
       <header className="page-head">
@@ -218,12 +280,19 @@ export default function BeneficiaryPage() {
           <h1>Beneficiaries & Resources</h1>
           <p>{beneficiaries.length} beneficiaries · {resources.length} resources · {distributions.length} distributions</p>
         </div>
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <button className="btn" onClick={undoLastAction} disabled={!history.canUndo || isSaving}
+            title={history.canUndo ? `Undo: ${history.undoDescription}` : "Nothing to undo"}>
+            ↶ Undo Last Action
+          </button>
           <button className="btn" onClick={openDistributeModal}>
             Distribute Resource
           </button>
           {activeTab === "resources" ? (
-            <button className="btn primary" onClick={openAddResource}>Add Resource</button>
+            <>
+              <button className="btn" onClick={() => openRestock()}>Restock Low Stock</button>
+              <button className="btn primary" onClick={openAddResource}>Add Resource</button>
+            </>
           ) : activeTab === "beneficiaries" ? (
             <button className="btn primary" onClick={openAddBeneficiary}>Add Beneficiary</button>
           ) : null}
@@ -231,30 +300,26 @@ export default function BeneficiaryPage() {
       </header>
 
       {error && <p style={{ color: "var(--danger)", marginBottom: 12 }}>{error}</p>}
+      {notice && !error && <p role="status" style={{ color: "#1f6b45", marginBottom: 12 }}>{notice}</p>}
 
-      <div style={{ display: "flex", gap: "8px", marginBottom: "16px", borderBottom: "1px solid var(--line)", paddingBottom: "8px" }}>
-        <button className={`btn ${activeTab === "beneficiaries" ? "primary" : ""}`} onClick={() => { setActiveTab("beneficiaries"); setQuery(""); }}>
-          Beneficiaries ({beneficiaries.length})
-        </button>
-        <button className={`btn ${activeTab === "resources" ? "primary" : ""}`} onClick={() => { setActiveTab("resources"); setQuery(""); }}>
-          Resources ({resources.length})
-        </button>
-        <button className={`btn ${activeTab === "distributions" ? "primary" : ""}`} onClick={() => { setActiveTab("distributions"); setQuery(""); }}>
-          Resource Distributions ({distributions.length})
-        </button>
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "16px", borderBottom: "1px solid var(--line)", paddingBottom: "8px" }}>
+        {[
+          ["beneficiaries", "Beneficiaries", beneficiaries],
+          ["resources", "Resources", resources],
+          ["distributions", "Resource Distributions", distributions],
+          ["history", "Action History", history.entries],
+        ].map(([key, label, list]) => (
+          <button key={key} className={`btn ${activeTab === key ? "primary" : ""}`} onClick={() => { setActiveTab(key); setQuery(""); }}>
+            {label} ({list.length})
+          </button>
+        ))}
       </div>
 
       <section className="panel">
         <div className="toolbar">
           <input
             type="search"
-            placeholder={
-              activeTab === "beneficiaries"
-                ? "Search beneficiaries..."
-                : activeTab === "resources"
-                ? "Search resources..."
-                : "Search distributions..."
-            }
+            placeholder={`Search ${activeTab === "history" ? "action history" : activeTab}...`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -304,6 +369,8 @@ export default function BeneficiaryPage() {
                     <th>Name</th>
                     <th>Category</th>
                     <th>Description</th>
+                    <th>In Stock</th>
+                    <th className="actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -312,6 +379,8 @@ export default function BeneficiaryPage() {
                       <td><strong>{row.name}</strong></td>
                       <td>{row.categoryName || "—"}</td>
                       <td>{row.description || "—"}</td>
+                      <td>{stockPill(row.quantityInStock)}</td>
+                      <td className="actions"><button className="btn small" onClick={() => openRestock(row)}>Restock</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -319,6 +388,28 @@ export default function BeneficiaryPage() {
               {visibleResources.length === 0 && (
                 <p className="empty">{resources.length === 0 ? "No resources yet." : "No matches."}</p>
               )}
+            </>
+          ) : activeTab === "history" ? (
+            <>
+              <p className="form-hint" style={{ padding: "12px 16px 0" }}>
+                {history.canUndo ? <>Next undo will reverse: <strong>{history.undoDescription}</strong></> : "Nothing to undo right now."}
+              </p>
+              <table>
+                <thead>
+                  <tr><th>Time</th><th>Action</th><th>Command</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                  {visibleHistory.map((row) => (
+                    <tr key={row.id}>
+                      <td>{new Date(row.timestamp).toLocaleString()}</td>
+                      <td><span className={row.action === "UNDONE" ? "pill warn" : "pill good"}>{row.action === "UNDONE" ? "Undone" : "Executed"}</span></td>
+                      <td>{row.commandType}</td>
+                      <td>{row.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {visibleHistory.length === 0 && <p className="empty">{history.entries.length === 0 ? "No actions yet." : "No matches."}</p>}
             </>
           ) : (
             <>
@@ -434,6 +525,11 @@ export default function BeneficiaryPage() {
                 onChange={(e) => setEditingResource({ ...editingResource, description: e.target.value })} />
             </label>
 
+            <label>Initial stock
+              <input type="number" required min="0" value={editingResource.quantityInStock}
+                onChange={(e) => setEditingResource({ ...editingResource, quantityInStock: e.target.value })} />
+            </label>
+
             <div className="modal-actions">
               <button type="button" className="btn" onClick={() => setEditingResource(null)}>Cancel</button>
               <button type="submit" className="btn primary" disabled={isSaving}>
@@ -459,26 +555,60 @@ export default function BeneficiaryPage() {
 
             <label>Resource
               <select required value={distributeModal.resourceId}
-                onChange={(e) => setDistributeModal({ ...distributeModal, resourceId: e.target.value })}>
+                onChange={(e) => setDistributeModal({ ...distributeModal, resourceId: e.target.value, error: null })}>
                 <option value="">— Select Resource —</option>
-                {resources.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                {resources.map((r) => (
+                  <option key={r.id} value={r.id} disabled={r.quantityInStock <= 0}>
+                    {r.name} ({r.quantityInStock > 0 ? `${r.quantityInStock} in stock` : "out of stock"})
+                  </option>
+                ))}
               </select>
             </label>
 
             <label>Quantity
-              <input
-                type="number"
-                required
-                min="1"
-                value={distributeModal.quantity}
-                onChange={(e) => setDistributeModal({ ...distributeModal, quantity: e.target.value })}
-              />
+              <input type="number" required min="1" max={selectedResource?.quantityInStock} value={distributeModal.quantity}
+                onChange={(e) => setDistributeModal({ ...distributeModal, quantity: e.target.value, error: null })} />
             </label>
+            {selectedResource && <p className="form-hint">Available: {selectedResource.quantityInStock}</p>}
+            <ErrorLine message={distributeModal.error} />
 
             <div className="modal-actions">
               <button type="button" className="btn" onClick={() => setDistributeModal(null)}>Cancel</button>
               <button type="submit" className="btn primary" disabled={isSaving}>
                 {isSaving ? "Distributing…" : "Confirm"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {restockModal && (
+        <div className="overlay" onClick={() => setRestockModal(null)}>
+          <form className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} onSubmit={saveRestock}>
+            <h2>{restockModal.resource ? "Restock Resource" : "Restock Low Stock"}</h2>
+            {restockModal.resource ? (
+              <p className="form-hint"><strong>{restockModal.resource.name}</strong> — currently {restockModal.resource.quantityInStock} in stock</p>
+            ) : (
+              <>
+                <p className="form-hint">
+                  {lowStock.length ? `Restocked together as one macro command (one Undo reverses all):` : `No resources are below ${LOW_STOCK} units.`}
+                </p>
+                <ul style={{ margin: 0, paddingLeft: 20 }}>
+                  {lowStock.map((r) => <li key={r.id}>{r.name} — {r.quantityInStock} in stock</li>)}
+                </ul>
+              </>
+            )}
+
+            <label>{restockModal.resource ? "Quantity to add" : "Quantity to add to each"}
+              <input type="number" required min="1" autoFocus value={restockModal.quantity}
+                onChange={(e) => setRestockModal({ ...restockModal, quantity: e.target.value, error: null })} />
+            </label>
+            <ErrorLine message={restockModal.error} />
+
+            <div className="modal-actions">
+              <button type="button" className="btn" onClick={() => setRestockModal(null)}>Cancel</button>
+              <button type="submit" className="btn primary" disabled={isSaving || (!restockModal.resource && !lowStock.length)}>
+                {isSaving ? "Restocking…" : "Restock"}
               </button>
             </div>
           </form>

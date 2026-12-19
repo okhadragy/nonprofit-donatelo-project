@@ -1,5 +1,7 @@
 package com.example.nonprofit.services;
 
+import com.example.nonprofit.access_proxy.DonationOperations;
+
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -31,7 +33,7 @@ import com.example.nonprofit.donation_observer.DonationSubject;
 import com.example.nonprofit.donation_strategy.DonationStrategyContext;
 
 @Service
-public class DonationService {
+public class DonationService implements DonationOperations {
     private final DonationRepository donationRepository;
     private final DonationTypeRepository donationTypeRepository;
     private final UserRepository userRepository;

@@ -1,0 +1,251 @@
+@startuml
+' Phase 2 Design Patterns - Adapter & Virtual Proxy
+' 1. Adapter Pattern (donation_observer): decouples notification observers
+'    from external email/SMS provider APIs via EmailGateway & SmsGateway.
+' 2. Virtual Proxy Pattern (report_proxy): defers expensive admin report
+'    aggregation until first getReportData() or refresh() call.
+top to bottom direction
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam nodesep 35
+skinparam ranksep 55
+skinparam package {
+  BackgroundColor White
+  BorderColor #64748b
+}
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  ArrowColor #475569
+}
+hide empty members
+
+' =====================================================
+' 1. ADAPTER PATTERN - NOTIFICATION GATEWAYS
+' =====================================================
+package "Adapter Pattern - Notification Gateways (donation_observer)" as AdapterSection {
+
+  package "Observer Clients" as ObserverClients {
+    interface DonationObserver {
+      + update(message: String): void
+    }
+
+    class DonationEmailNotifier <<Component>> <<Client>> {
+      ~ allUsersEmails: List<String>
+      - userRepository: UserRepository
+      - emailSender: EmailGateway
+      ~ getEmails(): void
+      + update(message: String): void
+    }
+
+    class DonationSmsNotifier <<Component>> <<Client>> {
+      ~ allUsersPhoneNumbers: List<String>
+      - userRepository: UserRepository
+      - smsSender: SmsGateway
+      ~ getPhoneNumbers(): void
+      + update(message: String): void
+    }
+  }
+
+  package "Targets, Adapters & Adaptees" as AdapterCore {
+    interface EmailGateway <<Target>> {
+      + sendEmail(emails: List<String>, message: String): void
+    }
+
+    class EmailAdapter <<Component>> <<Adapter>> {
+      - {static} FROM_ADDRESS: String
+      - {static} DEFAULT_SUBJECT: String
+      - emailProvider: ExternalEmailProvider
+      + sendEmail(emails: List<String>, message: String): void
+    }
+
+    class ExternalEmailProvider <<Adaptee>> {
+      + deliverEmail(fromAddress: String, toAddress: String, subject: String, content: String): boolean
+    }
+
+    interface SmsGateway <<Target>> {
+      + sendSms(phoneNumbers: List<String>, message: String): void
+    }
+
+    class SmsAdapter <<Component>> <<Adapter>> {
+      - {static} SENDER_ID: String
+      - smsProvider: ExternalSmsProvider
+      + sendSms(phoneNumbers: List<String>, message: String): void
+    }
+
+    class ExternalSmsProvider <<Adaptee>> {
+      + dispatchSms(senderId: String, recipientPhone: String, body: String): String
+    }
+  }
+}
+
+' =====================================================
+' 2. VIRTUAL PROXY PATTERN - LAZY ADMIN REPORTS
+' =====================================================
+package "Virtual Proxy Pattern - Admin Reports (report_proxy)" as ProxySection {
+
+  package "Client" as ReportClient {
+    class AdminReportService <<Service>> <<Client>> {
+      - reports: Map<String, AdminReport>
+      + getAvailableReports(): List<AdminReportSummary>
+      + getReport(id: String): AdminReportData
+      + refreshReport(id: String): AdminReportData
+      - findReportOrThrow(id: String): AdminReport
+    }
+  }
+
+  package "Subject, Virtual Proxies & RealSubjects" as ProxyCore {
+    interface AdminReport <<Subject>> {
+      + getId(): String
+      + getTitle(): String
+      + getDescription(): String
+      + isLoaded(): boolean
+      + getReportData(): AdminReportData
+      + refresh(): AdminReportData
+    }
+
+    abstract class LazyAdminReportProxy <<VirtualProxy>> {
+      - id: String
+      - title: String
+      - description: String
+      - realReport: AdminReport
+      # LazyAdminReportProxy(id: String, title: String, description: String)
+      + getId(): String
+      + getTitle(): String
+      + getDescription(): String
+      + isLoaded(): boolean
+      + getReportData(): AdminReportData
+      + refresh(): AdminReportData
+      # {abstract} loadRealReport(): AdminReport
+    }
+
+    class DonationReportProxy <<Component>> <<Proxy>> {
+      - donationRepository: DonationRepository
+      # loadRealReport(): AdminReport
+    }
+
+    class AttendanceReportProxy <<Component>> <<Proxy>> {
+      - eventRepository: EventRepository
+      - registrationRepository: EventRegistrationRepository
+      # loadRealReport(): AdminReport
+    }
+
+    class RealDonationReport <<RealSubject>> {
+      + {static} ID: String
+      + {static} TITLE: String
+      + {static} DESCRIPTION: String
+      - data: AdminReportData
+      - buildReport(donationRepository: DonationRepository): AdminReportData
+      + getId(): String
+      + getTitle(): String
+      + getDescription(): String
+      + isLoaded(): boolean
+      + getReportData(): AdminReportData
+      + refresh(): AdminReportData
+    }
+
+    class RealAttendanceReport <<RealSubject>> {
+      + {static} ID: String
+      + {static} TITLE: String
+      + {static} DESCRIPTION: String
+      - data: AdminReportData
+      - buildReport(eventRepository: EventRepository, registrationRepository: EventRegistrationRepository): AdminReportData
+      + getId(): String
+      + getTitle(): String
+      + getDescription(): String
+      + isLoaded(): boolean
+      + getReportData(): AdminReportData
+      + refresh(): AdminReportData
+    }
+  }
+
+  package "Report DTOs" as ReportDTOs {
+    class AdminReportSummary <<DTO>> {
+      - id: String
+      - title: String
+      - description: String
+      - loaded: boolean
+      + {static} fromReport(report: AdminReport): AdminReportSummary
+    }
+
+    class AdminReportData <<DTO>> {
+      - reportId: String
+      - title: String
+      - generatedAt: LocalDateTime
+      - summary: Map<String, Object>
+      - rows: List<Map<String, Object>>
+    }
+  }
+}
+
+' =====================================================
+' SHARED DATA LAYER (SPRING DATA JPA)
+' =====================================================
+package "Repositories & Model" as SharedRepos {
+  interface UserRepository <<Repository>> {
+    + findAll(): List<User>
+  }
+
+  class User <<Entity>> {
+    - email: String
+    - phone: String
+  }
+
+  interface DonationRepository <<Repository>> {
+    + findAll(): List<Donation>
+  }
+
+  interface EventRepository <<Repository>> {
+    + findAll(): List<Event>
+  }
+
+  interface EventRegistrationRepository <<Repository>> {
+    + findByEventId(eventId: Long): List<EventRegistration>
+  }
+}
+
+' ----- Adapter Pattern Relationships -----
+DonationObserver <|.. DonationEmailNotifier
+DonationObserver <|.. DonationSmsNotifier
+
+DonationEmailNotifier --> "1" EmailGateway : sends via
+DonationSmsNotifier --> "1" SmsGateway : sends via
+
+DonationEmailNotifier --> "1" UserRepository : loads emails
+DonationSmsNotifier --> "1" UserRepository : loads phones
+UserRepository ..> User
+
+EmailGateway <|.. EmailAdapter
+EmailAdapter *--> "1" ExternalEmailProvider : adapts / delegates
+
+SmsGateway <|.. SmsAdapter
+SmsAdapter *--> "1" ExternalSmsProvider : adapts / delegates
+
+' ----- Virtual Proxy Pattern Relationships -----
+AdminReportService o--> "0..*" AdminReport : manages proxies
+AdminReportService ..> AdminReportSummary : returns
+AdminReportService ..> AdminReportData : returns
+AdminReportSummary ..> AdminReport : reads metadata
+
+AdminReport <|.. LazyAdminReportProxy
+AdminReport <|.. RealDonationReport
+AdminReport <|.. RealAttendanceReport
+
+LazyAdminReportProxy o--> "0..1" AdminReport : realReport (lazy)
+LazyAdminReportProxy <|-- DonationReportProxy
+LazyAdminReportProxy <|-- AttendanceReportProxy
+
+DonationReportProxy ..> RealDonationReport : <<creates lazily>>
+AttendanceReportProxy ..> RealAttendanceReport : <<creates lazily>>
+
+DonationReportProxy --> "1" DonationRepository
+AttendanceReportProxy --> "1" EventRepository
+AttendanceReportProxy --> "1" EventRegistrationRepository
+RealDonationReport ..> DonationRepository : queries
+RealAttendanceReport ..> EventRepository : queries
+RealAttendanceReport ..> EventRegistrationRepository : queries
+
+RealDonationReport *--> "1" AdminReportData : caches
+RealAttendanceReport *--> "1" AdminReportData : caches
+@enduml

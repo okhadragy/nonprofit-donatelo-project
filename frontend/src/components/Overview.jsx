@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { resources } from "../config.js";
 import { fetchEvents, fetchDonations, fetchBeneficiaries } from "../api.js";
 
-export default function Overview({ data, onOpen, onUpdateData }) {
+const adminOnlyPages = ["volunteers", "beneficiaries"];
+
+export default function Overview({ data, onOpen, onUpdateData, isAdmin }) {
   const [liveData, setLiveData] = useState(data);
   const [loading, setLoading] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(new Date());
@@ -65,7 +67,9 @@ export default function Overview({ data, onOpen, onUpdateData }) {
 
       <section className="panel">
         <ul className="summary">
-          {Object.entries(resources).map(([key, config]) => {
+          {Object.entries(resources)
+            .filter(([key]) => isAdmin || !adminOnlyPages.includes(key))
+            .map(([key, config]) => {
             const rows = current[key] || [];
             return (
               <li key={key}>

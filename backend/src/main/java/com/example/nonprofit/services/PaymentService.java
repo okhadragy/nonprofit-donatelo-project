@@ -1,5 +1,7 @@
 package com.example.nonprofit.services;
 
+import com.example.nonprofit.access_proxy.PaymentOperations;
+
 import com.example.nonprofit.dto.PaymentRequest;
 import com.example.nonprofit.dto.TransactionResponse;
 import com.example.nonprofit.dto.PaymentUpdateRequest;
@@ -23,7 +25,7 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
-public class PaymentService {
+public class PaymentService implements PaymentOperations {
     private final TransactionRepository transactionRepository;
     private final DonationRepository donationRepository;
     private final PaymentProcessor cardProcessor;

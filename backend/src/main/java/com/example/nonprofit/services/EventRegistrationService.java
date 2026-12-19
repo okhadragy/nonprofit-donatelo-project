@@ -1,5 +1,7 @@
 package com.example.nonprofit.services;
 
+import com.example.nonprofit.access_proxy.EventRegistrationOperations;
+
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -19,7 +21,7 @@ import com.example.nonprofit.repositories.TicketRepository;
 import com.example.nonprofit.repositories.UserRepository;
 
 @Service
-public class EventRegistrationService {
+public class EventRegistrationService implements EventRegistrationOperations {
 
     private final EventRegistrationRepository registrationRepository;
     private final EventRepository eventRepository;

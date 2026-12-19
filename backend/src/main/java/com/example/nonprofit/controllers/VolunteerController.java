@@ -1,5 +1,6 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.access_proxy.AccessPolicy;
 import com.example.nonprofit.dto.VolunteerRequest;
 import com.example.nonprofit.dto.VolunteerResponse;
 import com.example.nonprofit.models.VolunteerManagement.Qualification;
@@ -13,10 +14,12 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/volunteers")
 public class VolunteerController {
+    private final AccessPolicy policy;
 
     private final VolunteerService volunteerService;
 
-    public VolunteerController(VolunteerService volunteerService) {
+    public VolunteerController(VolunteerService volunteerService, AccessPolicy policy) {
+        this.policy = policy;
         this.volunteerService = volunteerService;
     }
 
@@ -24,6 +27,7 @@ public class VolunteerController {
     public List<VolunteerResponse> getAll(
             @RequestParam(required = false) List<Long> roleIds,
             @RequestParam(required = false) List<Long> qualificationIds) {
+        policy.requireAdmin();
         if ((roleIds != null && !roleIds.isEmpty()) || (qualificationIds != null && !qualificationIds.isEmpty())) {
             return volunteerService.filterVolunteers(roleIds, qualificationIds);
         }
@@ -32,38 +36,45 @@ public class VolunteerController {
 
     @GetMapping("/roles")
     public List<Role> getAllRoles() {
+        policy.requireAdmin();
         return volunteerService.getAllRoles();
     }
 
     @PostMapping("/roles")
     @ResponseStatus(HttpStatus.CREATED)
     public Role createRole(@RequestBody Role role) {
+        policy.requireAdmin();
         return volunteerService.createRole(role);
     }
 
     @GetMapping("/qualifications")
     public List<Qualification> getAllQualifications() {
+        policy.requireAdmin();
         return volunteerService.getAllQualifications();
     }
 
     @PostMapping("/qualifications")
     @ResponseStatus(HttpStatus.CREATED)
     public Qualification createQualification(@RequestBody Qualification qualification) {
+        policy.requireAdmin();
         return volunteerService.createQualification(qualification);
     }
 
     @GetMapping("/role/{roleId}")
     public List<VolunteerResponse> getByRole(@PathVariable Long roleId) {
+        policy.requireAdmin();
         return volunteerService.filterByRoles(List.of(roleId));
     }
 
     @GetMapping("/qualification/{qualificationId}")
     public List<VolunteerResponse> getByQualification(@PathVariable Long qualificationId) {
+        policy.requireAdmin();
         return volunteerService.filterByQualifications(List.of(qualificationId));
     }
 
     @GetMapping("/{id}")
     public VolunteerResponse getById(@PathVariable Long id) {
+        policy.requireAdmin();
         return volunteerService.getVolunteerById(id);
     }
 
@@ -71,6 +82,7 @@ public class VolunteerController {
     public VolunteerResponse update(
             @PathVariable Long id,
             @RequestBody VolunteerRequest request) {
+        policy.requireAdmin();
         return volunteerService.update(id, request);
     }
 
@@ -78,6 +90,7 @@ public class VolunteerController {
     public VolunteerResponse assignQualifications(
             @PathVariable Long id,
             @RequestBody List<Long> qualificationIds) {
+        policy.requireAdmin();
         return volunteerService.assignQualifications(id, qualificationIds);
     }
 
@@ -85,12 +98,14 @@ public class VolunteerController {
     public VolunteerResponse assignRoles(
             @PathVariable Long id,
             @RequestBody List<Long> roleIds) {
+        policy.requireAdmin();
         return volunteerService.assignRoles(id, roleIds);
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
+        policy.requireAdmin();
         volunteerService.deleteVolunteer(id);
     }
 }

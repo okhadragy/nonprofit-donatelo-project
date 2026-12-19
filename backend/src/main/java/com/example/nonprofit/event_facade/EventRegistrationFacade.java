@@ -6,7 +6,7 @@ import com.example.nonprofit.dto.EventRegistrationResponse;
 import com.example.nonprofit.dto.EventRegistrationSummary;
 import com.example.nonprofit.dto.EventResponse;
 import com.example.nonprofit.dto.TicketResponse;
-import com.example.nonprofit.services.EventRegistrationService;
+import com.example.nonprofit.access_proxy.EventRegistrationOperations;
 import com.example.nonprofit.services.EventService;
 import com.example.nonprofit.services.TicketService;
 import org.springframework.http.HttpStatus;
@@ -20,12 +20,12 @@ public class EventRegistrationFacade {
 
     private final EventService eventService;
     private final TicketService ticketService;
-    private final EventRegistrationService registrationService;
+    private final EventRegistrationOperations registrationService;
 
     public EventRegistrationFacade(
             EventService eventService,
             TicketService ticketService,
-            EventRegistrationService registrationService) {
+            EventRegistrationOperations registrationService) {
         this.eventService = eventService;
         this.ticketService = ticketService;
         this.registrationService = registrationService;

@@ -153,6 +153,10 @@ export default function App() {
     return <AuthPage onAuthenticated={handleAuthenticated} />;
   }
 
+  const isAdmin = currentUser?.role === "ADMIN";
+  const adminOnlyPage = page === "volunteers" || page === "beneficiaries";
+  const shownPage = adminOnlyPage && !isAdmin ? "overview" : page;
+
   return (
     <div className="app">
       <Announcement notifications={notifications} onDismiss={() => setNotifications([])} />
@@ -183,8 +187,8 @@ export default function App() {
           </button>
         </div>
 
-        {page === "overview" ? (
-          <Overview data={data} onOpen={setPage} onUpdateData={setData} />
+        {shownPage === "overview" ? (
+          <Overview data={data} onOpen={setPage} onUpdateData={setData} isAdmin={isAdmin} />
         ) : page === "donations" ? (
           <DonationPage
             donors={donors}
@@ -201,7 +205,7 @@ export default function App() {
         ) : page === "beneficiaries" ? (
           <BeneficiaryPage />
         ) : page === "events" ? (
-          <EventPage />
+          <EventPage isAdmin={isAdmin} />
         ) : page === "volunteers" ? (
           <VolunteerPage />
         ) : page === "reports" ? (

@@ -1,18 +1,18 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.access_proxy.PaymentOperations;
+
 import com.example.nonprofit.dto.PaymentRequest;
 import com.example.nonprofit.dto.TransactionResponse;
-import com.example.nonprofit.services.PaymentService;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/donations/{donationId}/payments")
 public class DonationPaymentController {
-    private final PaymentService paymentService;
+    private final PaymentOperations paymentService;
 
-    public DonationPaymentController(PaymentService paymentService) {
+    public DonationPaymentController(PaymentOperations paymentService) {
         this.paymentService = paymentService;
     }
 
@@ -23,7 +23,6 @@ public class DonationPaymentController {
     }
 
     @PostMapping("/confirm-receipt")
-    @PreAuthorize("hasRole('ADMIN')")
     public TransactionResponse confirmReceipt(@PathVariable Long donationId) {
         return paymentService.confirmReceipt(donationId);
     }

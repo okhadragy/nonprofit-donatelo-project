@@ -1,19 +1,19 @@
 package com.example.nonprofit.controllers;
 
+import com.example.nonprofit.access_proxy.DonationOperations;
+
 import com.example.nonprofit.dto.DonationRequest;
 import com.example.nonprofit.dto.DonationResponse;
-import com.example.nonprofit.services.DonationService;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
 @RequestMapping("/api/donations")
 public class DonationController {
-    private final DonationService service;
+    private final DonationOperations service;
 
-    public DonationController(DonationService service) { this.service = service; }
+    public DonationController(DonationOperations service) { this.service = service; }
 
     @GetMapping
     public List<DonationResponse> getAll() { return service.getAll(); }
@@ -39,7 +39,6 @@ public class DonationController {
     public DonationResponse cancel(@PathVariable Long id) { return service.cancel(id); }
 
     @DeleteMapping("/{id}/permanent")
-    @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void permanentlyDelete(@PathVariable Long id) {
         service.permanentlyDelete(id);

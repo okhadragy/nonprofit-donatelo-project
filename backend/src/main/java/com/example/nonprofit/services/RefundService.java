@@ -1,5 +1,7 @@
 package com.example.nonprofit.services;
 
+import com.example.nonprofit.access_proxy.RefundOperations;
+
 import com.example.nonprofit.dto.RefundConfirmationRequest;
 import com.example.nonprofit.dto.TransactionResponse;
 import com.example.nonprofit.models.donations.Donation;
@@ -17,7 +19,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-public class RefundService {
+public class RefundService implements RefundOperations {
     private final TransactionRepository transactionRepository;
     private final DonationRepository donationRepository;
 

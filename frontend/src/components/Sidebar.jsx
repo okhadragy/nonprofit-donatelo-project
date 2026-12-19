@@ -6,13 +6,15 @@ const statusText = {
   offline: "Backend offline",
 };
 
+const adminOnlyPages = ["volunteers", "beneficiaries"];
+
 export default function Sidebar({ page, onNavigate, backend, onRetry, isAdmin }) {
   const items = [
     ["overview", "Overview"],
     ...Object.entries(resources).map(([k, c]) => [k, c.label]),
     ["payments", "Payments"],
     ...(isAdmin ? [["reports", "Admin Reports"]] : []),
-  ];
+  ].filter(([key]) => isAdmin || !adminOnlyPages.includes(key));
 
   return (
     <aside className="sidebar">

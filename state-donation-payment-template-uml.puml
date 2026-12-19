@@ -1,4 +1,4 @@
-﻿@startuml
+@startuml
 top to bottom direction
 scale max 4000*4000
 skinparam classAttributeIconSize 0
@@ -13,7 +13,7 @@ skinparam class {
 }
 hide empty members
 
-package "Donation Domain" {
+package "State Pattern" {
   class Donation <<Entity>> {
     - id: Long
     - amount: BigDecimal
@@ -127,7 +127,30 @@ package "Payment Module" {
   interface TransactionRepository <<Repository>>
   interface DonationRepository <<Repository>>
 
-  PaymentService --> PaymentGateway : requests charge
+  package "Template Method Pattern" {
+    abstract class PaymentProcessor <<Template Method>> {
+      + process(donationId: Long, request: PaymentRequest): TransactionResponse {leaf}
+      # {abstract} validate(donation: Donation, request: PaymentRequest): void
+      # {abstract} execute(transaction: Transaction, request: PaymentRequest): Transaction
+    }
+    class CardPaymentProcessor {
+      # validate(donation: Donation, request: PaymentRequest): void
+      # execute(transaction: Transaction, request: PaymentRequest): Transaction
+    }
+    class ManualPaymentProcessor {
+      # validate(donation: Donation, request: PaymentRequest): void
+      # execute(transaction: Transaction, request: PaymentRequest): Transaction
+    }
+  }
+
+  PaymentService *-- "2" PaymentProcessor : delegates
+  PaymentProcessor <|-- CardPaymentProcessor
+  PaymentProcessor <|-- ManualPaymentProcessor
+  PaymentProcessor --> TransactionRepository
+  PaymentProcessor --> DonationRepository
+  PaymentProcessor ..> Donation : completes on success
+  CardPaymentProcessor --> PaymentGateway : charges card
+  ManualPaymentProcessor ..> Transaction : confirms cash or check
   PaymentService --> TransactionRepository
   PaymentService --> DonationRepository
   RefundService --> TransactionRepository
@@ -141,7 +164,7 @@ package "Payment Module" {
   PaymentService ..> TransactionResponse
   RefundService ..> RefundConfirmationRequest
   RefundService ..> TransactionResponse
-  PaymentService ..> GatewayResult
+  CardPaymentProcessor ..> GatewayResult
 }
 
 package "REST API" {

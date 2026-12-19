@@ -8,78 +8,43 @@ import com.example.nonprofit.models.donations.DonationStatus;
 import com.example.nonprofit.models.payments.TransactionStatus;
 import com.example.nonprofit.models.payments.TransactionType;
 import com.example.nonprofit.models.payments.Transaction;
-import com.example.nonprofit.payment_gateway.GatewayResult;
 import com.example.nonprofit.payment_gateway.PaymentGateway;
 import com.example.nonprofit.repositories.DonationRepository;
 import com.example.nonprofit.repositories.TransactionRepository;
+import com.example.nonprofit.payment_template.CardPaymentProcessor;
+import com.example.nonprofit.payment_template.ManualPaymentProcessor;
+import com.example.nonprofit.payment_template.PaymentProcessor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
 public class PaymentService {
     private final TransactionRepository transactionRepository;
     private final DonationRepository donationRepository;
-    private final PaymentGateway paymentGateway;
+    private final PaymentProcessor cardProcessor;
+    private final PaymentProcessor manualProcessor;
 
     public PaymentService(TransactionRepository transactionRepository,
             DonationRepository donationRepository, PaymentGateway paymentGateway) {
         this.transactionRepository = transactionRepository;
         this.donationRepository = donationRepository;
-        this.paymentGateway = paymentGateway;
+        this.cardProcessor = new CardPaymentProcessor(transactionRepository, donationRepository, paymentGateway);
+        this.manualProcessor = new ManualPaymentProcessor(transactionRepository, donationRepository);
     }
 
     @Transactional
     public TransactionResponse processPayment(Long donationId, PaymentRequest request) {
-        Donation donation = findDonation(donationId);
-        requirePending(donation);
-        if (!"CARD".equalsIgnoreCase(donation.getMethod())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Online payment is available only for card donations");
-        }
-        if (request == null || request.getPaymentToken() == null || request.getPaymentToken().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "A payment token is required; raw card details must not be sent or stored");
-        }
-
-        Transaction transaction = transactionRepository.saveAndFlush(
-                new Transaction(donation, donation.getAmount(), donation.getMethod()));
-        try {
-            GatewayResult result = paymentGateway.charge(donation.getAmount(), request.getPaymentToken());
-            if (result != null && result.isSuccessful()) {
-                transaction.succeed(result.getProviderReference());
-                donation.complete();
-                donationRepository.save(donation);
-            } else {
-                String reason = result == null ? "Payment provider returned no result" : result.getFailureReason();
-                transaction.fail(reason == null || reason.isBlank() ? "Payment was declined" : reason,
-                        result == null ? null : result.getProviderReference());
-            }
-        } catch (RuntimeException ex) {
-            transaction.fail("Payment provider could not complete the charge", null);
-        }
-        return TransactionResponse.fromEntity(transactionRepository.save(transaction));
+        return cardProcessor.process(donationId, request);
     }
 
     @Transactional
     public TransactionResponse confirmReceipt(Long donationId) {
-        Donation donation = findDonation(donationId);
-        requirePending(donation);
-        String method = donation.getMethod().toUpperCase(Locale.ROOT);
-        if (!method.equals("CASH") && !method.equals("CHECK")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Staff receipt confirmation is available only for cash or check donations");
-        }
-        Transaction transaction = new Transaction(donation, donation.getAmount(), donation.getMethod());
-        transaction.succeed("MANUAL-" + UUID.randomUUID());
-        donation.complete();
-        donationRepository.save(donation);
-        return TransactionResponse.fromEntity(transactionRepository.save(transaction));
+        return manualProcessor.process(donationId, null);
     }
 
     @Transactional(readOnly = true)
@@ -183,17 +148,5 @@ public class PaymentService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found");
         }
         return transaction;
-    }
-
-    private Donation findDonation(Long id) {
-        return donationRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Donation not found"));
-    }
-
-    private void requirePending(Donation donation) {
-        if (donation.getStatus() != DonationStatus.PENDING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Payments can be processed only for pending donations");
-        }
     }
 }

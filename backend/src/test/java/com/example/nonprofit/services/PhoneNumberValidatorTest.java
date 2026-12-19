@@ -1,5 +1,6 @@
 package com.example.nonprofit.services;
 
+import com.example.nonprofit.access_proxy.AccessPolicy;
 import com.example.nonprofit.controllers.UserController;
 import com.example.nonprofit.dto.BeneficiaryRequest;
 import com.example.nonprofit.dto.BeneficiaryResponse;
@@ -62,7 +63,8 @@ class PhoneNumberValidatorTest {
         assertThrows(ResponseStatusException.class, () -> PhoneNumberValidator.normalizeAndValidate("abc-123-4567"));
         assertThrows(ResponseStatusException.class, () -> PhoneNumberValidator.normalizeAndValidate("123+4567890"));
         assertThrows(ResponseStatusException.class, () -> PhoneNumberValidator.normalizeAndValidate("123456"));
-        assertThrows(ResponseStatusException.class, () -> PhoneNumberValidator.normalizeAndValidate("+1234567890123456"));
+        assertThrows(ResponseStatusException.class,
+                () -> PhoneNumberValidator.normalizeAndValidate("+1234567890123456"));
     }
 
     @Test
@@ -70,7 +72,8 @@ class PhoneNumberValidatorTest {
         UserRepository userRepository = mock(UserRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
         AuthenticationManager authenticationManager = mock(AuthenticationManager.class);
-        AuthService authService = new AuthService(userRepository, passwordEncoder, authenticationManager, stubJwtService());
+        AuthService authService = new AuthService(userRepository, passwordEncoder, authenticationManager,
+                stubJwtService());
 
         when(userRepository.existsByUsername("sara")).thenReturn(false);
         when(userRepository.existsByEmail("sara@example.com")).thenReturn(false);
@@ -95,7 +98,8 @@ class PhoneNumberValidatorTest {
     @Test
     void updateCurrentUserPhoneUpdatesAndClearsPhone() {
         UserRepository userRepository = mock(UserRepository.class);
-        UserController controller = new UserController(userRepository);
+        AccessPolicy policy = mock(AccessPolicy.class);
+        UserController controller = new UserController(userRepository, policy);
         Donor donor = new Donor("Ahmed", "ahmed@example.com", "ahmed", "pw");
 
         when(userRepository.findByUsername("ahmed")).thenReturn(Optional.of(donor));
@@ -118,7 +122,8 @@ class PhoneNumberValidatorTest {
         VolunteerRepository volunteerRepository = mock(VolunteerRepository.class);
         RoleRepository roleRepository = mock(RoleRepository.class);
         QualificationRepository qualificationRepository = mock(QualificationRepository.class);
-        VolunteerService volunteerService = new VolunteerService(volunteerRepository, roleRepository, qualificationRepository);
+        VolunteerService volunteerService = new VolunteerService(volunteerRepository, roleRepository,
+                qualificationRepository);
 
         Volunteer volunteer = new Volunteer("Ali", "ali@example.com", "ali", "pw");
         when(volunteerRepository.findById(1L)).thenReturn(Optional.of(volunteer));
@@ -133,7 +138,8 @@ class PhoneNumberValidatorTest {
         BeneficiaryRepository beneficiaryRepository = mock(BeneficiaryRepository.class);
         BeneficiaryCategoryRepository categoryRepository = mock(BeneficiaryCategoryRepository.class);
         PasswordEncoder passwordEncoder = mock(PasswordEncoder.class);
-        BeneficiaryService beneficiaryService = new BeneficiaryService(beneficiaryRepository, categoryRepository, passwordEncoder);
+        BeneficiaryService beneficiaryService = new BeneficiaryService(beneficiaryRepository, categoryRepository,
+                passwordEncoder);
         when(passwordEncoder.encode(any())).thenReturn("encoded");
         when(beneficiaryRepository.save(any(Beneficiary.class))).thenAnswer(inv -> inv.getArgument(0));
 

@@ -1,8 +1,12 @@
 package com.example.nonprofit.models.donations;
 
 import com.example.nonprofit.donation_state.DonationState;
-import com.example.nonprofit.donation_state.DonationStateFactory;
+import com.example.nonprofit.donation_state.PendingState;
+import com.example.nonprofit.donation_state.CompletedState;
+import com.example.nonprofit.donation_state.CancelledState;
+import com.example.nonprofit.donation_state.RefundedState;
 import com.example.nonprofit.models.users.User;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.util.Date;
@@ -29,7 +33,19 @@ public class Donation {
     private DonationStatus status = DonationStatus.PENDING;
 
     @Transient
-    private DonationState state = DonationStateFactory.fromStatus(DonationStatus.PENDING);
+    private final DonationState pendingState = new PendingState(this);
+
+    @Transient
+    private final DonationState completedState = new CompletedState(this);
+
+    @Transient
+    private final DonationState cancelledState = new CancelledState(this);
+
+    @Transient
+    private final DonationState refundedState = new RefundedState(this);
+
+    @Transient
+    private DonationState state = pendingState;
 
     @ManyToOne
     @JoinColumn(name = "donation_type_id")
@@ -46,7 +62,6 @@ public class Donation {
         this.date = date;
         this.method = method;
         this.donationType = donationType;
-        restoreState();
     }
 
     @PostLoad
@@ -54,7 +69,12 @@ public class Donation {
     @PostUpdate
     private void restoreState() {
         if (status == null) status = DonationStatus.PENDING;
-        state = DonationStateFactory.fromStatus(status);
+        state = switch (status) {
+            case PENDING -> pendingState;
+            case COMPLETED -> completedState;
+            case CANCELLED -> cancelledState;
+            case REFUNDED -> refundedState;
+        };
     }
 
     public Long getId() { return id; }
@@ -70,37 +90,36 @@ public class Donation {
     public void setDonor(User donor) { this.donor = donor; }
     public DonationStatus getStatus() { return status; }
 
-    public void complete() {
-        ensureStateIsRestored();
-        state.complete(this);
+    @JsonIgnore
+    public DonationState getPendingState() { return pendingState; }
+
+    @JsonIgnore
+    public DonationState getCompletedState() { return completedState; }
+
+    @JsonIgnore
+    public DonationState getCancelledState() { return cancelledState; }
+
+    @JsonIgnore
+    public DonationState getRefundedState() { return refundedState; }
+
+    @JsonIgnore
+    public DonationState getState() {
+        if (state == null) restoreState();
+        return state;
     }
 
-    public void cancel() {
-        ensureStateIsRestored();
-        state.cancel(this);
-    }
-
-    public void refund() {
-        ensureStateIsRestored();
-        state.refund(this);
-    }
-
-    public void transitionTo(DonationStatus newStatus) {
-        boolean pendingTransition = status == DonationStatus.PENDING
-                && (newStatus == DonationStatus.COMPLETED || newStatus == DonationStatus.CANCELLED);
-        boolean refundTransition = status == DonationStatus.COMPLETED
-                && newStatus == DonationStatus.REFUNDED;
-        if (!pendingTransition && !refundTransition) {
+    public void setState(DonationState next) {
+        if (!getState().canTransitionTo(next)) {
             throw new org.springframework.web.server.ResponseStatusException(
                     org.springframework.http.HttpStatus.CONFLICT, "Invalid donation state transition");
         }
-        this.status = newStatus;
-        this.state = DonationStateFactory.fromStatus(newStatus);
+        state = next;
+        status = next.getStatus();
     }
 
-    private void ensureStateIsRestored() {
-        if (state == null) restoreState();
-    }
+    public void complete() { getState().complete(); }
+    public void cancel() { getState().cancel(); }
+    public void refund() { getState().refund(); }
 
     public String getDescription() {
         return "Donation of " + amount + " via " + method;

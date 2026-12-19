@@ -1,11 +1,11 @@
 package com.example.nonprofit.donation_state;
 
-import com.example.nonprofit.models.donations.Donation;
 import com.example.nonprofit.models.donations.DonationStatus;
 
 public interface DonationState {
-    void complete(Donation donation);
-    void cancel(Donation donation);
-    void refund(Donation donation);
+    default boolean canTransitionTo(DonationState next) { return false; }
+    void complete();
+    void cancel();
+    void refund();
     DonationStatus getStatus();
 }

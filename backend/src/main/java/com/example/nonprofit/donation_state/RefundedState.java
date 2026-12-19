@@ -6,9 +6,15 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 public class RefundedState implements DonationState {
-    @Override public void complete(Donation donation) { throw invalidTransition(); }
-    @Override public void cancel(Donation donation) { throw invalidTransition(); }
-    @Override public void refund(Donation donation) { throw invalidTransition(); }
+    private final Donation donation;
+
+    public RefundedState(Donation donation) {
+        this.donation = donation;
+    }
+
+    @Override public void complete() { throw invalidTransition(); }
+    @Override public void cancel() { throw invalidTransition(); }
+    @Override public void refund() { throw invalidTransition(); }
     @Override public DonationStatus getStatus() { return DonationStatus.REFUNDED; }
 
     private ResponseStatusException invalidTransition() {

@@ -14,13 +14,23 @@ skinparam class {
 hide empty members
 
 package "State Pattern" {
-  class Donation <<Entity>> {
+  class Donation <<Context>> {
     - id: Long
     - amount: BigDecimal
     - date: Date
     - method: String
     - status: DonationStatus <<persisted>>
     - state: DonationState <<transient>>
+    - pendingState: DonationState <<transient>>
+    - completedState: DonationState <<transient>>
+    - cancelledState: DonationState <<transient>>
+    - refundedState: DonationState <<transient>>
+    + getPendingState(): DonationState
+    + getCompletedState(): DonationState
+    + getCancelledState(): DonationState
+    + getRefundedState(): DonationState
+    + getState(): DonationState
+    + setState(next: DonationState): void
     + complete(): void
     + cancel(): void
     + refund(): void
@@ -32,39 +42,46 @@ package "State Pattern" {
     REFUNDED
   }
   interface DonationState <<State>> {
-    + complete(donation: Donation): void
-    + cancel(donation: Donation): void
-    + refund(donation: Donation): void
+    + canTransitionTo(next: DonationState): boolean
+    + complete(): void
+    + cancel(): void
+    + refund(): void
     + getStatus(): DonationStatus
   }
   class PendingState <<ConcreteState>> {
-    + complete(donation: Donation): void
-    + cancel(donation: Donation): void
-    + refund(donation: Donation): void
+    + canTransitionTo(next: DonationState): boolean
+    + complete(): void
+    + cancel(): void
+    + refund(): void
     + getStatus(): DonationStatus
   }
   class CompletedState <<ConcreteState>> {
-    + complete(donation: Donation): void
-    + cancel(donation: Donation): void
-    + refund(donation: Donation): void
+    + canTransitionTo(next: DonationState): boolean
+    + complete(): void
+    + cancel(): void
+    + refund(): void
     + getStatus(): DonationStatus
   }
   class CancelledState <<ConcreteState>> {
-    + complete(donation: Donation): void
-    + cancel(donation: Donation): void
-    + refund(donation: Donation): void
+    + complete(): void
+    + cancel(): void
+    + refund(): void
     + getStatus(): DonationStatus
   }
   class RefundedState <<ConcreteState>> {
-    + complete(donation: Donation): void
-    + cancel(donation: Donation): void
-    + refund(donation: Donation): void
+    + complete(): void
+    + cancel(): void
+    + refund(): void
     + getStatus(): DonationStatus
   }
   DonationState <|.. PendingState
+  PendingState --> Donation : context
   DonationState <|.. CompletedState
+  CompletedState --> Donation : context
   DonationState <|.. CancelledState
+  CancelledState --> Donation : context
   DonationState <|.. RefundedState
+  RefundedState --> Donation : context
   Donation --> "1" DonationState : current state
   Donation ..> DonationStatus : persists / exposes
 }

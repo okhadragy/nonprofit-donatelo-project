@@ -6,9 +6,19 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 public class PendingState implements DonationState {
-    @Override public void complete(Donation donation) { donation.transitionTo(DonationStatus.COMPLETED); }
-    @Override public void cancel(Donation donation) { donation.transitionTo(DonationStatus.CANCELLED); }
-    @Override public void refund(Donation donation) { throw invalidTransition(); }
+    private final Donation donation;
+
+    public PendingState(Donation donation) {
+        this.donation = donation;
+    }
+
+    @Override public boolean canTransitionTo(DonationState next) {
+        return next == donation.getCompletedState() || next == donation.getCancelledState();
+    }
+
+    @Override public void complete() { donation.setState(donation.getCompletedState()); }
+    @Override public void cancel() { donation.setState(donation.getCancelledState()); }
+    @Override public void refund() { throw invalidTransition(); }
     @Override public DonationStatus getStatus() { return DonationStatus.PENDING; }
 
     private ResponseStatusException invalidTransition() {

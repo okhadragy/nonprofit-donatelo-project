@@ -31,7 +31,7 @@ public class ResourceCommandPatternTest {
 
     @Test
     void invokerStartsWithNoCommand_soNothingToUndo() {
-        assertFalse(invoker.getHistory().canUndo());
+        assertFalse(invoker.getHistory().isCanUndo());
         assertThrows(ResponseStatusException.class, () -> invoker.undoButtonWasPushed());
         invoker.pressButton(); // NoCommand: does nothing
         verifyNoInteractions(inventory);
@@ -47,11 +47,11 @@ public class ResourceCommandPatternTest {
         run(command);
         verify(inventory).distribute(1L, 2L, 5);
         assertSame(created, command.getDistribution());
-        assertEquals("Distribute 5 x Food Box to Sara", invoker.getHistory().undoDescription());
+        assertEquals("Distribute 5 x Food Box to Sara", invoker.getHistory().getUndoDescription());
 
         invoker.undoButtonWasPushed();
         verify(inventory).cancelDistribution(77L);
-        assertFalse(invoker.getHistory().canUndo(), "same command must not be undone twice");
+        assertFalse(invoker.getHistory().isCanUndo(), "same command must not be undone twice");
     }
 
     @Test
@@ -76,8 +76,8 @@ public class ResourceCommandPatternTest {
         run(restock(1L, 4));
         when(inventory.distribute(1L, 2L, 99)).thenThrow(new IllegalStateException("Not enough stock"));
         assertThrows(IllegalStateException.class, () -> run(new DistributeResourceCommand(inventory, 1L, 2L, 99, "too many")));
-        assertEquals("Restock 4 x R1", invoker.getHistory().undoDescription());
-        assertEquals(1, invoker.getHistory().entries().size());
+        assertEquals("Restock 4 x R1", invoker.getHistory().getUndoDescription());
+        assertEquals(1, invoker.getHistory().getEntries().size());
     }
 
     @Test
@@ -96,10 +96,10 @@ public class ResourceCommandPatternTest {
     void logRecordsExecutedAndUndoneNewestFirst() {
         run(restock(1L, 4));
         invoker.undoButtonWasPushed();
-        var entries = invoker.getHistory().entries();
+        var entries = invoker.getHistory().getEntries();
         assertEquals(2, entries.size());
-        assertEquals("UNDONE", entries.get(0).action());
-        assertEquals("EXECUTED", entries.get(1).action());
-        assertEquals("RestockResourceCommand", entries.get(1).commandType());
+        assertEquals("UNDONE", entries.get(0).getAction());
+        assertEquals("EXECUTED", entries.get(1).getAction());
+        assertEquals("RestockResourceCommand", entries.get(1).getCommandType());
     }
 }

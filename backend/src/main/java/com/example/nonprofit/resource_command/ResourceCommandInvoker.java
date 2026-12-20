@@ -1,7 +1,7 @@
 package com.example.nonprofit.resource_command;
 
+import com.example.nonprofit.dto.ResourceCommandHistoryEntry;
 import com.example.nonprofit.dto.ResourceCommandHistoryResponse;
-import com.example.nonprofit.dto.ResourceCommandHistoryResponse.Entry;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -18,7 +18,7 @@ public class ResourceCommandInvoker {
     private final Command noCommand = new NoCommand();
     private Command command = noCommand;     
     private Command undoCommand = noCommand; 
-    private final LinkedList<Entry> log = new LinkedList<>();
+    private final LinkedList<ResourceCommandHistoryEntry> log = new LinkedList<>();
     private long nextId = 1;
 
     public synchronized void setCommand(Command command) {
@@ -46,7 +46,7 @@ public class ResourceCommandInvoker {
 
     private void record(String action, Command cmd) {
         System.out.println("[ResourceCommandInvoker] " + action + ": " + cmd);
-        log.addFirst(new Entry(nextId++, action, cmd.getClass().getSimpleName(), cmd.toString(), Instant.now().toString()));
+        log.addFirst(new ResourceCommandHistoryEntry(nextId++, action, cmd.getClass().getSimpleName(), cmd.toString(), Instant.now().toString()));
         if (log.size() > 50) log.removeLast();
     }
 }

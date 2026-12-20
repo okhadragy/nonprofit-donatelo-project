@@ -133,7 +133,7 @@ package "Donations & Payments" as Donations #EFF6FF {
     FAILED
   }
 
-  Donation "0..*" -- "1" DonationType : classified by
+  Donation "0..*" -- "0..1" DonationType : classified by
   Donation ..> DonationStatus
   Transaction "0..*" --> "0..1" Donation : payment for
   Transaction "0..*" --> "0..1" Transaction : refund of
@@ -185,7 +185,7 @@ package "Beneficiary Resources" as Resources #FEFCE8 {
     - beneficiary: Beneficiary
     - resource: Resource
   }
-  ResourceCategory "1" -- "0..*" Resource : classifies
+  ResourceCategory "0..1" -- "0..*" Resource : classifies
   Resource "1" -- "0..*" ResourceDistribution : distributed as
 }
 
@@ -216,17 +216,18 @@ package "Events" as Events #FDF2F8 {
     - ticket: Ticket
     - attendanceStatus: String
   }
-  Event "0..*" -- "1" EventCategory : classified by
+  Event "0..*" -- "0..1" EventCategory : classified by
   Event "1" -- "0..*" Ticket : offers
-  Ticket "1" -- "0..*" EventRegistration : selected for
+  Event "1" -- "0..*" EventRegistration : has
+  Ticket "0..1" -- "0..*" EventRegistration : selected for
 }
 
-Donor "1" -- "0..*" Donation : makes
+User "0..1" -- "0..*" Donation : makes
 Volunteer "0..*" -- "0..*" Qualification : has
 Volunteer "0..*" -- "0..*" Role : prefers
 Volunteer "1" -- "0..*" VolunteerAssignment : receives
 VolunteerAssignment "0..*" -- "1" Event : requires
-Beneficiary "0..*" -- "1" BeneficiaryCategory : classified by
+Beneficiary "0..*" -- "0..1" BeneficiaryCategory : classified by
 Beneficiary "1" -- "0..*" ResourceDistribution : receives
 User "1" -- "0..*" EventRegistration : registers
 
@@ -259,7 +260,7 @@ package "Strategy Pattern" as Strategy #EEF2FF {
     + processDonation(): void
   }
 
-  DonationStrategyContext o-- "1" DonationStrategy : delegates to
+  DonationStrategyContext o-- "0..*" DonationStrategy : delegates to
   DonationStrategy <|.. CashDonation
   DonationStrategy <|.. CardDonation
   DonationStrategy <|.. CheckDonation
@@ -525,17 +526,11 @@ package "Template Method Pattern (Payments)" as TemplatePkg #ECFEFF {
   class SimulatedPaymentGateway {
     + charge(amount: BigDecimal, paymentToken: String): GatewayResult
   }
-  class GatewayResult {
-    - successful: boolean {final}
-    - providerReference: String {final}
-    - failureReason: String {final}
-  }
 
   PaymentProcessor <|-- CardPaymentProcessor
   PaymentProcessor <|-- ManualPaymentProcessor
   PaymentGateway <|.. SimulatedPaymentGateway
-  CardPaymentProcessor --> PaymentGateway : charges
-  CardPaymentProcessor ..> GatewayResult
+  CardPaymentProcessor --> "1" PaymentGateway : charges
 }
 
 package "Facade Pattern (Event Registration)" as FacadePkg #ECFEFF {
@@ -545,27 +540,8 @@ package "Facade Pattern (Event Registration)" as FacadePkg #ECFEFF {
     - registrationService: EventRegistrationOperations {final}
     + registerForEvent(request: EventRegistrationRequest): EventRegistrationSummary
     + getEventOverview(eventId: Long): EventRegistrationOverview
-    + cancelRegistration(registrationId: Long): void
+    + cancelRegistration(registrationId: Long): EventRegistrationResponse
   }
-  class EventRegistrationSummary {
-    - registration: EventRegistrationResponse
-    - event: EventResponse
-    - ticket: TicketResponse
-    + getRegistration(): EventRegistrationResponse
-    + getEvent(): EventResponse
-    + getTicket(): TicketResponse
-  }
-  class EventRegistrationOverview {
-    - event: EventResponse
-    - tickets: List<TicketResponse>
-    - registrations: List<EventRegistrationResponse>
-    + getEvent(): EventResponse
-    + getTickets(): List<TicketResponse>
-    + getRegistrations(): List<EventRegistrationResponse>
-  }
-
-  EventRegistrationFacade ..> EventRegistrationSummary : returns
-  EventRegistrationFacade ..> EventRegistrationOverview : returns
 }
 
 package "Command Pattern (Resources)" as CommandPkg #ECFEFF {
@@ -577,7 +553,7 @@ package "Command Pattern (Resources)" as CommandPkg #ECFEFF {
     - noCommand: Command {final}
     - command: Command
     - undoCommand: Command
-    - log: LinkedList<Entry> {final}
+    - log: LinkedList<ResourceCommandHistoryEntry> {final}
     - nextId: long
     + setCommand(command: Command): void
     + pressButton(): void
@@ -620,30 +596,15 @@ package "Command Pattern (Resources)" as CommandPkg #ECFEFF {
     + cancelDistribution(distributionId: Long): void
     + changeStock(resourceId: Long, delta: int): Resource
   }
-  class ResourceCommandHistoryResponse {
-    + canUndo: boolean
-    + undoDescription: String
-    + entries: List<Entry>
-  }
-  class Entry {
-    + id: long
-    + action: String
-    + commandType: String
-    + description: String
-    + timestamp: String
-  }
 
   Command <|.. DistributeResourceCommand
   Command <|.. RestockResourceCommand
   Command <|.. MacroCommand
   Command <|.. NoCommand
   MacroCommand o-- "1..*" Command
-  ResourceCommandInvoker o-- "0..2" Command : invokes / stores
-  DistributeResourceCommand --> ResourceInventory
-  RestockResourceCommand --> ResourceInventory
-  ResourceCommandInvoker *-- "0..50" Entry : log
-  ResourceCommandInvoker ..> ResourceCommandHistoryResponse : creates
-  ResourceCommandHistoryResponse o-- "0..*" Entry
+  ResourceCommandInvoker o-- "1..3" Command : invokes / stores
+  DistributeResourceCommand --> "1" ResourceInventory
+  RestockResourceCommand --> "1" ResourceInventory
 }
 
 package "Virtual Proxy Pattern (Admin Reports)" as ReportProxyPkg #ECFEFF {
@@ -701,24 +662,15 @@ package "Virtual Proxy Pattern (Admin Reports)" as ReportProxyPkg #ECFEFF {
     + getReportData(): AdminReportData
     + refresh(): AdminReportData
   }
-  class AdminReportData {
-    - reportId: String
-    - title: String
-    - generatedAt: LocalDateTime
-    - summary: Map<String, Object>
-    - rows: List<Map<String, Object>>
-  }
 
   AdminReport <|.. LazyAdminReportProxy
   AdminReport <|.. RealDonationReport
   AdminReport <|.. RealAttendanceReport
-  LazyAdminReportProxy o-- "0..1" AdminReport : realReport (lazy)
+  LazyAdminReportProxy *-- "0..1" AdminReport : realReport (lazy)
   LazyAdminReportProxy <|-- DonationReportProxy
   LazyAdminReportProxy <|-- AttendanceReportProxy
-  DonationReportProxy --> RealDonationReport : creates lazily
-  AttendanceReportProxy --> RealAttendanceReport : creates lazily
-  RealDonationReport *-- "1" AdminReportData
-  RealAttendanceReport *-- "1" AdminReportData
+  DonationReportProxy ..> RealDonationReport : creates lazily
+  AttendanceReportProxy ..> RealAttendanceReport : creates lazily
 }
 
 package "Protection Proxy Pattern" as AccessProxyPkg #ECFEFF {
@@ -802,6 +754,8 @@ package "Protection Proxy Pattern" as AccessProxyPkg #ECFEFF {
     + getById(id: Long): EventRegistrationResponse
     + create(request: EventRegistrationRequest): EventRegistrationResponse
     + update(id: Long, request: EventRegistrationRequest): EventRegistrationResponse
+    + confirm(id: Long): EventRegistrationResponse
+    + cancel(id: Long): EventRegistrationResponse
     + delete(id: Long): void
   }
   class EventRegistrationServiceProxy {
@@ -822,21 +776,25 @@ package "Protection Proxy Pattern" as AccessProxyPkg #ECFEFF {
   DonationServiceProxy --> AdminDonationHandler
   DonationServiceProxy --> UserDonationHandler
   DonationServiceProxy --> AccessPolicy
+  UserDonationHandler --> AccessPolicy
 
   PaymentOperations <|.. PaymentServiceProxy
   PaymentServiceProxy --> AdminPaymentHandler
   PaymentServiceProxy --> UserPaymentHandler
   PaymentServiceProxy --> AccessPolicy
+  UserPaymentHandler --> DonationOperations
 
   RefundOperations <|.. RefundServiceProxy
   RefundServiceProxy --> AdminRefundHandler
   RefundServiceProxy --> UserRefundHandler
   RefundServiceProxy --> AccessPolicy
+  UserRefundHandler --> DonationOperations
 
   EventRegistrationOperations <|.. EventRegistrationServiceProxy
   EventRegistrationServiceProxy --> AdminEventRegistrationHandler
   EventRegistrationServiceProxy --> UserEventRegistrationHandler
   EventRegistrationServiceProxy --> AccessPolicy
+  UserEventRegistrationHandler --> AccessPolicy
 }
 
 ' =====================================================
@@ -858,12 +816,15 @@ CompletedState --> "1" Donation : context
 CancelledState --> "1" Donation : context
 RefundedState --> "1" Donation : context
 Donation ..> DonationStrategyContext : uses
-Donation ..> DocumentFactory : uses
+DocumentFactory ..> Donation : generates for
 DonationSubject ..> Donation : monitors
 DonationEmailNotifier --> EmailGateway : sends via
 DonationSmsNotifier --> SmsGateway : sends via
 Event ..|> EventComponent
 EventSubject ..> Event : monitors
+EventRegistrationFacade --> "1" EventRegistrationOperations : delegates to
+EventRegistrationFacade ..> Event : validates
+EventRegistrationFacade ..> Ticket : validates
 ResourceInventory ..> Resource : updates stock
 ResourceInventory ..> ResourceDistribution : saves / deletes
 AccessPolicy ..> User : checks role
@@ -872,10 +833,11 @@ MVC ..> EventRegistrationFacade : coordinates registration
 MVC ..> ResourceCommandInvoker : executes / undoes
 MVC ..> AdminReport : loads lazily
 MVC ..> PaymentProcessor : processes payments
-MVC ..> DonationServiceProxy
-MVC ..> PaymentServiceProxy
-MVC ..> RefundServiceProxy
-MVC ..> EventRegistrationServiceProxy
+MVC ..> DocumentFactory : generates docs
+MVC ..> DonationOperations
+MVC ..> PaymentOperations
+MVC ..> RefundOperations
+MVC ..> EventRegistrationOperations
 
 ' =====================================================
 ' BALANCED GRID LAYOUT

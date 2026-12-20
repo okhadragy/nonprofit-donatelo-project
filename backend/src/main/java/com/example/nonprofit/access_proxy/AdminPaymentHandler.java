@@ -4,6 +4,7 @@ import com.example.nonprofit.dto.PaymentRequest;
 import com.example.nonprofit.dto.PaymentUpdateRequest;
 import com.example.nonprofit.dto.TransactionResponse;
 import com.example.nonprofit.services.PaymentService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,7 +19,7 @@ public class AdminPaymentHandler {
     }
 
     public TransactionResponse processPayment(Long donationId, PaymentRequest request) {
-        return real.processPayment(donationId, request);
+        throw new AccessDeniedException("Admins cannot pay on behalf of a user");
     }
 
     public TransactionResponse confirmReceipt(Long donationId) {

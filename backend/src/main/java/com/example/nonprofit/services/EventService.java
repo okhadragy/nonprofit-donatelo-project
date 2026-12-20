@@ -233,7 +233,7 @@ public class EventService {
         event.setDecoratorReminder(settings.isReminder());
         event.setDecoratorFollowUp(settings.isFollowup());
         event.setDecoratorFundraisingGoal(
-                goal != null && !goal.isBlank() ? goal.trim() : "$50,000");
+                goal != null && !goal.isBlank() ? goal.trim() : "EGP 50,000");
         Event saved = eventRepository.save(event);
         eventSubject.notifyEventChanged(
                 saved,

@@ -39,7 +39,7 @@ public class Event implements EventComponent {
     private boolean decoratorFollowUp = false;
 
     @Column(nullable = false)
-    private String decoratorFundraisingGoal = "$50,000";
+    private String decoratorFundraisingGoal = "EGP 50,000";
 
     public Event() {
     }

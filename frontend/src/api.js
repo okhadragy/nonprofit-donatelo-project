@@ -589,6 +589,28 @@ export async function deleteEventRegistration(id) {
   }
 }
 
+export async function confirmEventRegistration(id) {
+  const res = await authenticatedFetch(`/event-registrations/${id}/confirm`, {
+    method: "POST",
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(result.message || `Failed to confirm registration (${res.status})`);
+  }
+  return result;
+}
+
+export async function cancelEventRegistration(id) {
+  const res = await authenticatedFetch(`/event-registrations/${id}/cancel`, {
+    method: "POST",
+  });
+  const result = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(result.message || `Failed to cancel registration (${res.status})`);
+  }
+  return result;
+}
+
 
 // --- Volunteers ---
 

@@ -10,5 +10,7 @@ public interface EventRegistrationOperations {
     EventRegistrationResponse getById(Long id);
     EventRegistrationResponse create(EventRegistrationRequest request);
     EventRegistrationResponse update(Long id, EventRegistrationRequest request);
+    EventRegistrationResponse confirm(Long id);
+    EventRegistrationResponse cancel(Long id);
     void delete(Long id);
 }

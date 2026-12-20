@@ -36,13 +36,21 @@ public class UserEventRegistrationHandler {
 
     public EventRegistrationResponse create(EventRegistrationRequest request) {
         request.setUserId(policy.currentUser().getId());
+        request.setAttendanceStatus("Registered");
         return real.create(request);
     }
 
     public EventRegistrationResponse update(Long id, EventRegistrationRequest request) {
-        User me = policy.requireOwnerOrAdmin(real.getById(id).getUserId());
+        EventRegistrationResponse existing = real.getById(id);
+        User me = policy.requireOwnerOrAdmin(existing.getUserId());
         request.setUserId(me.getId());
+        request.setAttendanceStatus(existing.getAttendanceStatus());
         return real.update(id, request);
+    }
+
+    public EventRegistrationResponse cancel(Long id) {
+        policy.requireOwnerOrAdmin(real.getById(id).getUserId());
+        return real.cancel(id);
     }
 
     public void delete(Long id) {

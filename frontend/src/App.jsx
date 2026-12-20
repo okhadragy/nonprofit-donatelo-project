@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchStatus, fetchDonationTypes, fetchDonors, fetchCurrentUser, updateCurrentUserPhone } from "./api.js";
 import { validateOptionalPhone } from "./phoneValidation.js";
-import { initialData } from "./data.js";
 import { resources } from "./config.js";
+
+const EMPTY_DATA = { donations: [], volunteers: [], events: [], beneficiaries: [] };
 import Sidebar from "./components/Sidebar.jsx";
 import Overview from "./components/Overview.jsx";
 import ResourcePage from "./components/ResourcePage.jsx";
@@ -23,7 +24,7 @@ export default function App() {
     () => localStorage.getItem("token")
   );
   const [page, setPage] = useState("overview");
-  const [data, setData] = useState(initialData);
+  const [data, setData] = useState(EMPTY_DATA);
   const [backend, setBackend] = useState("checking");
   const [donationTypes, setDonationTypes] = useState([]);
   const [donors, setDonors] = useState([]);
@@ -110,6 +111,7 @@ export default function App() {
     localStorage.removeItem("token");
     setToken(null);
     setCurrentUser(null);
+    setData(EMPTY_DATA);
     setPhoneModal(null);
     setPage("overview");
     setBackend("checking");

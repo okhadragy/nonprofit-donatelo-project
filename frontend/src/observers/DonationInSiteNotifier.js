@@ -7,7 +7,7 @@ export class DonationInSiteNotifier {
     const donor = donation.donorName ? ` from ${donation.donorName}` : "";
     this.onNotification({
       channel: "In-site notification",
-      message: `A donation of $${Number(donation.amount).toLocaleString()} was added${donor}.`,
+      message: `A donation of EGP ${Number(donation.amount).toLocaleString()} was added${donor}.`,
     });
   }
 }

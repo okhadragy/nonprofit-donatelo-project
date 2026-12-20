@@ -2,6 +2,8 @@ package com.example.nonprofit.dto;
 
 import com.example.nonprofit.models.events.EventRegistration;
 
+import java.text.SimpleDateFormat;
+
 public class EventRegistrationResponse {
 
     private Long id;
@@ -10,6 +12,7 @@ public class EventRegistrationResponse {
     private String attendanceStatus;
     private Long eventId;
     private String eventTitle;
+    private String eventDate;
     private Long ticketId;
     private String ticketName;
 
@@ -29,6 +32,10 @@ public class EventRegistrationResponse {
         if (registration.getEvent() != null) {
             dto.eventId = registration.getEvent().getId();
             dto.eventTitle = registration.getEvent().getTitle();
+            if (registration.getEvent().getDate() != null) {
+                dto.eventDate = new SimpleDateFormat("yyyy-MM-dd")
+                        .format(registration.getEvent().getDate());
+            }
         }
 
         if (registration.getTicket() != null) {
@@ -61,6 +68,10 @@ public class EventRegistrationResponse {
 
     public String getEventTitle() {
         return eventTitle;
+    }
+
+    public String getEventDate() {
+        return eventDate;
     }
 
     public Long getTicketId() {

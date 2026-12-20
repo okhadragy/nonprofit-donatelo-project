@@ -2,6 +2,9 @@ package com.example.nonprofit.services;
 
 import com.example.nonprofit.access_proxy.EventRegistrationOperations;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,18 +44,20 @@ public class EventRegistrationService implements EventRegistrationOperations {
 
     public List<EventRegistrationResponse> getAll() {
         return registrationRepository.findAll().stream()
+                .map(this::syncAttendanceIfEventPassed)
                 .map(EventRegistrationResponse::fromEntity)
                 .collect(Collectors.toList());
     }
 
     public List<EventRegistrationResponse> getByEventId(Long eventId) {
         return registrationRepository.findByEventId(eventId).stream()
+                .map(this::syncAttendanceIfEventPassed)
                 .map(EventRegistrationResponse::fromEntity)
                 .collect(Collectors.toList());
     }
 
     public EventRegistrationResponse getById(Long id) {
-        EventRegistration registration = findOrThrow(id);
+        EventRegistration registration = syncAttendanceIfEventPassed(findOrThrow(id));
         return EventRegistrationResponse.fromEntity(registration);
     }
 
@@ -68,8 +73,7 @@ public class EventRegistrationService implements EventRegistrationOperations {
 
         EventRegistration registration = new EventRegistration();
         registration.setUser(resolveUser(request.getUserId()));
-        registration.setAttendanceStatus(
-                request.getAttendanceStatus() != null ? request.getAttendanceStatus() : "Registered");
+        registration.setAttendanceStatus("Registered");
         registration.setEvent(event);
         registration.setTicket(ticket);
 
@@ -78,7 +82,15 @@ public class EventRegistrationService implements EventRegistrationOperations {
     }
 
     public EventRegistrationResponse update(Long id, EventRegistrationRequest request) {
-        EventRegistration existing = findOrThrow(id);
+        EventRegistration existing = syncAttendanceIfEventPassed(findOrThrow(id));
+        if ("Attended".equalsIgnoreCase(existing.getAttendanceStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Attended registrations are locked and cannot be edited");
+        }
+        if ("Cancelled".equalsIgnoreCase(existing.getAttendanceStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Cancelled registrations cannot be edited");
+        }
         validateRequest(request);
 
         existing.setUser(resolveUser(request.getUserId()));
@@ -96,9 +108,79 @@ public class EventRegistrationService implements EventRegistrationOperations {
         return EventRegistrationResponse.fromEntity(saved);
     }
 
+    public EventRegistrationResponse confirm(Long id) {
+        EventRegistration existing = syncAttendanceIfEventPassed(findOrThrow(id));
+        if ("Attended".equalsIgnoreCase(existing.getAttendanceStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Attended registrations are locked and cannot be modified");
+        }
+        if ("Cancelled".equalsIgnoreCase(existing.getAttendanceStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Cancelled registrations cannot be confirmed");
+        }
+        if ("Confirmed".equalsIgnoreCase(existing.getAttendanceStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Registration is already confirmed");
+        }
+        if (isEventDatePassed(existing.getEvent())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Cannot confirm registration after the event date has passed");
+        }
+        existing.setAttendanceStatus("Confirmed");
+        EventRegistration saved = registrationRepository.save(existing);
+        return EventRegistrationResponse.fromEntity(saved);
+    }
+
+    public EventRegistrationResponse cancel(Long id) {
+        EventRegistration existing = syncAttendanceIfEventPassed(findOrThrow(id));
+        if ("Attended".equalsIgnoreCase(existing.getAttendanceStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Attended registrations are locked and cannot be cancelled");
+        }
+        if ("Cancelled".equalsIgnoreCase(existing.getAttendanceStatus())) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Registration is already cancelled");
+        }
+        if (!isBeforeEventDate(existing.getEvent())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Registrations can only be cancelled before the event date");
+        }
+        existing.setAttendanceStatus("Cancelled");
+        EventRegistration saved = registrationRepository.save(existing);
+        return EventRegistrationResponse.fromEntity(saved);
+    }
+
     public void delete(Long id) {
         EventRegistration existing = findOrThrow(id);
         registrationRepository.delete(existing);
+    }
+
+    private LocalDate toLocalDate(Event event) {
+        if (event == null || event.getDate() == null) {
+            return null;
+        }
+        return Instant.ofEpochMilli(event.getDate().getTime())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDate();
+    }
+
+    private boolean isEventDatePassed(Event event) {
+        LocalDate eventDate = toLocalDate(event);
+        return eventDate != null && LocalDate.now().isAfter(eventDate);
+    }
+
+    private boolean isBeforeEventDate(Event event) {
+        LocalDate eventDate = toLocalDate(event);
+        return eventDate != null && LocalDate.now().isBefore(eventDate);
+    }
+
+    private EventRegistration syncAttendanceIfEventPassed(EventRegistration registration) {
+        if ("Confirmed".equalsIgnoreCase(registration.getAttendanceStatus())
+                && isEventDatePassed(registration.getEvent())) {
+            registration.setAttendanceStatus("Attended");
+            return registrationRepository.save(registration);
+        }
+        return registration;
     }
 
     private EventRegistration findOrThrow(Long id) {

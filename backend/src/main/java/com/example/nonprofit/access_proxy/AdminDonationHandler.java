@@ -3,6 +3,7 @@ package com.example.nonprofit.access_proxy;
 import com.example.nonprofit.dto.DonationRequest;
 import com.example.nonprofit.dto.DonationResponse;
 import com.example.nonprofit.services.DonationService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -29,7 +30,7 @@ public class AdminDonationHandler {
     }
 
     public DonationResponse create(DonationRequest request) {
-        return real.create(request);
+        throw new AccessDeniedException("Admins cannot create donations");
     }
 
     public DonationResponse update(Long id, DonationRequest request) {

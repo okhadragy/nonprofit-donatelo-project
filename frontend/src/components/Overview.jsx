@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { resources } from "../config.js";
-import { fetchEvents, fetchDonations, fetchBeneficiaries } from "../api.js";
+import { fetchEvents, fetchDonations, fetchBeneficiaries, fetchVolunteers } from "../api.js";
 
 const adminOnlyPages = ["volunteers", "beneficiaries"];
 
@@ -12,22 +12,25 @@ export default function Overview({ data, onOpen, onUpdateData, isAdmin }) {
   const refreshLiveDashboard = async () => {
     setLoading(true);
     try {
-      const [events, donations, beneficiaries] = await Promise.allSettled([
+      const requests = [
         fetchEvents(),
         fetchDonations(),
-        fetchBeneficiaries(),
-      ]);
+        isAdmin ? fetchBeneficiaries() : Promise.resolve(null),
+        isAdmin ? fetchVolunteers() : Promise.resolve(null),
+      ];
 
-      setLiveData((prev) => {
-        const next = { ...prev };
-        if (events.status === "fulfilled") next.events = events.value;
-        if (donations.status === "fulfilled") next.donations = donations.value;
-        if (beneficiaries.status === "fulfilled") next.beneficiaries = beneficiaries.value;
-        if (onUpdateData) {
-          onUpdateData(next);
-        }
-        return next;
-      });
+      const [events, donations, beneficiaries, volunteers] = await Promise.allSettled(requests);
+
+      const updates = {};
+      if (events.status === "fulfilled" && events.value !== null) updates.events = events.value;
+      if (donations.status === "fulfilled" && donations.value !== null) updates.donations = donations.value;
+      if (beneficiaries.status === "fulfilled" && beneficiaries.value !== null) updates.beneficiaries = beneficiaries.value;
+      if (volunteers.status === "fulfilled" && volunteers.value !== null) updates.volunteers = volunteers.value;
+
+      setLiveData((prev) => ({ ...prev, ...updates }));
+      if (onUpdateData) {
+        onUpdateData((prev) => ({ ...prev, ...updates }));
+      }
       setLastUpdated(new Date());
     } catch (e) {
       console.warn("Could not load live dashboard data:", e);
@@ -38,7 +41,7 @@ export default function Overview({ data, onOpen, onUpdateData, isAdmin }) {
 
   useEffect(() => {
     refreshLiveDashboard();
-  }, []);
+  }, [isAdmin]);
 
   const current = liveData || data;
 

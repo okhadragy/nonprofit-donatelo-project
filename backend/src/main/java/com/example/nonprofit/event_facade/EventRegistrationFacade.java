@@ -64,7 +64,7 @@ public class EventRegistrationFacade {
         return new EventRegistrationOverview(event, tickets, registrations);
     }
 
-    public void cancelRegistration(Long registrationId) {
+    public EventRegistrationResponse cancelRegistration(Long registrationId) {
         EventRegistrationResponse registration = registrationService.getById(registrationId);
         if (registration.getEventId() != null) {
             EventResponse event = eventService.getById(registration.getEventId());
@@ -73,6 +73,6 @@ public class EventRegistrationFacade {
                         HttpStatus.BAD_REQUEST, "Cannot cancel registration for a completed event");
             }
         }
-        registrationService.delete(registrationId);
+        return registrationService.cancel(registrationId);
     }
 }

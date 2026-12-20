@@ -135,7 +135,7 @@ public class EventRegistrationFacadeTest {
     }
 
     @Test
-    void cancelRegistration_deletesWhenEventNotCompleted() {
+    void cancelRegistration_cancelsWhenEventNotCompleted() {
         EventRegistrationResponse registration = mock(EventRegistrationResponse.class);
         when(registration.getEventId()).thenReturn(1L);
         when(registrationService.getById(50L)).thenReturn(registration);
@@ -144,9 +144,13 @@ public class EventRegistrationFacadeTest {
         when(event.getStatus()).thenReturn("Planned");
         when(eventService.getById(1L)).thenReturn(event);
 
-        facade.cancelRegistration(50L);
+        EventRegistrationResponse cancelled = mock(EventRegistrationResponse.class);
+        when(registrationService.cancel(50L)).thenReturn(cancelled);
 
-        verify(registrationService).delete(50L);
+        EventRegistrationResponse result = facade.cancelRegistration(50L);
+
+        assertSame(cancelled, result);
+        verify(registrationService).cancel(50L);
     }
 
     @Test
@@ -160,6 +164,6 @@ public class EventRegistrationFacadeTest {
         when(eventService.getById(1L)).thenReturn(event);
 
         assertThrows(ResponseStatusException.class, () -> facade.cancelRegistration(50L));
-        verify(registrationService, never()).delete(anyLong());
+        verify(registrationService, never()).cancel(anyLong());
     }
 }

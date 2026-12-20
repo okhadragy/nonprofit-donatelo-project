@@ -7,13 +7,10 @@ import com.example.nonprofit.dto.ResourceRequest;
 import com.example.nonprofit.dto.ResourceResponse;
 import com.example.nonprofit.services.ResourceService;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/resources")
@@ -60,22 +57,26 @@ public class ResourceController {
 
     @PostMapping("/{id}/restock")
     public ResourceResponse restock(@PathVariable Long id, @RequestBody CommandRequest body) {
+        policy.requireAdmin();
         return service.restock(id, body.quantity() != null ? body.quantity() : 0);
     }
 
     @PostMapping("/restock-low-stock")
     public List<ResourceResponse> restockLowStock(@RequestBody CommandRequest body) {
+        policy.requireAdmin();
         int threshold = body.threshold() != null ? body.threshold() : 5;
         return service.restockLowStock(threshold, body.quantity() != null ? body.quantity() : 0);
     }
 
     @PostMapping("/commands/undo")
     public ResourceCommandHistoryResponse undoLastCommand() {
+        policy.requireAdmin();
         return service.undoLast();
     }
 
     @GetMapping("/commands")
     public ResourceCommandHistoryResponse getCommandHistory() {
+        policy.requireAdmin();
         return service.getCommandHistory();
     }
 
@@ -83,20 +84,5 @@ public class ResourceController {
     public List<ResourceDistributionResponse> getDistributions() {
         policy.requireAdmin();
         return service.getAllDistributions();
-    }
-
-    /**
-     * Send errors such as "Not enough stock" back as JSON with their real status,
-     * so the page can show them.
-     */
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<Map<String, Object>> handleStatus(ResponseStatusException ex) {
-        return ResponseEntity.status(ex.getStatusCode())
-                .body(Map.of("status", ex.getStatusCode().value(), "message", String.valueOf(ex.getReason())));
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, Object>> handleBadBody(HttpMessageNotReadableException ex) {
-        return ResponseEntity.badRequest().body(Map.of("status", 400, "message", "Invalid request body"));
     }
 }

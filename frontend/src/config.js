@@ -1,11 +1,16 @@
 // One entry per page. The table columns and the add/edit form are both built from `fields`.
-const money = (v) => `$${Number(v).toLocaleString()}`;
+const money = (v) => `EGP ${Number(v).toLocaleString()}`;
 
 export const resources = {
   donations: {
     label: "Donations",
     singular: "donation",
-    blurb: (rows) => `${rows.length} gifts, ${money(rows.reduce((s, r) => s + Number(r.amount), 0))} received`,
+    blurb: (rows) => {
+      const completedTotal = rows
+        .filter((r) => (r.status || "").toUpperCase() === "COMPLETED")
+        .reduce((s, r) => s + Number(r.amount || 0), 0);
+      return `${rows.length} gifts, ${money(completedTotal)} received`;
+    },
     fields: [
       { key: "donor", label: "Donor", type: "text" },
       { key: "amount", label: "Amount (EGP)", type: "number", format: money },
@@ -17,7 +22,7 @@ export const resources = {
   volunteers: {
     label: "Volunteers",
     singular: "volunteer",
-    blurb: (rows) => `${rows.filter((r) => r.status === "Active").length} active of ${rows.length}`,
+    blurb: (rows) => `${rows.filter((r) => (r.status || "").toUpperCase() === "ACTIVE").length} active of ${rows.length}`,
     fields: [
       { key: "name", label: "Name", type: "text" },
       { key: "email", label: "Email", type: "email" },

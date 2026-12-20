@@ -68,9 +68,19 @@ public class EventRegistrationController {
         return service.update(id, request);
     }
 
+    @PostMapping("/{id}/confirm")
+    public EventRegistrationResponse confirm(@PathVariable Long id) {
+        return service.confirm(id);
+    }
+
+    @PostMapping("/{id}/cancel")
+    public EventRegistrationResponse cancel(@PathVariable Long id) {
+        return facade.cancelRegistration(id);
+    }
+
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
-        facade.cancelRegistration(id);
+        service.delete(id);
     }
 }

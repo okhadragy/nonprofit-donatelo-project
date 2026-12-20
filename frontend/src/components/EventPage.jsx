@@ -14,7 +14,8 @@ import {
   deleteTicket,
   fetchEventRegistrations,
   createEventRegistration,
-  updateEventRegistration,
+  confirmEventRegistration,
+  cancelEventRegistration,
   deleteEventRegistration,
   fetchDecoratedEvent,
   sendEventCommunication,
@@ -28,13 +29,15 @@ const pillClass = (value) =>
     ? "pill good"
     : ["Planned", "Waitlist", "Pending", "Registered"].includes(value)
     ? "pill warn"
+    : value === "Cancelled"
+    ? "pill bad"
     : "pill";
 
 const DEFAULT_DECORATORS = {
   fundraising: true,
   reminder: true,
   followup: false,
-  fundraisingGoal: "$50,000",
+  fundraisingGoal: "EGP 50,000",
 };
 
 const userLabel = (u) => u.name || u.username;
@@ -76,6 +79,9 @@ export default function EventPage({ isAdmin }) {
 
   const [deletingItem, setDeletingItem] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [cancellingRegistration, setCancellingRegistration] = useState(null);
+  const [isCancelling, setIsCancelling] = useState(false);
+  const [confirmingRegId, setConfirmingRegId] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const showToast = (msg) => {
@@ -311,30 +317,8 @@ export default function EventPage({ isAdmin }) {
   const openAddRegistration = () => {
     const eventId = eventsWithTickets[0] ? String(eventsWithTickets[0].id) : "";
     setEditingRegistration({
-      id: null,
-      userId: "",
-      attendanceStatus: "Registered",
       eventId,
       ticketId: firstTicketIdFor(eventId),
-    });
-  };
-
-  const openEditRegistration = (row) => {
-    // fall back to an event that has tickets if the saved one has none
-    const hasTickets = eventsWithTickets.some((ev) => String(ev.id) === String(row.eventId));
-    const eventId = hasTickets
-      ? String(row.eventId)
-      : eventsWithTickets[0]
-      ? String(eventsWithTickets[0].id)
-      : "";
-    setEditingRegistration({
-      id: row.id,
-      userId: row.userId ? String(row.userId) : "",
-      attendanceStatus: row.attendanceStatus || "Registered",
-      eventId,
-      // the ticket is required, so a registration saved without one gets the event's first ticket
-      ticketId:
-        hasTickets && row.ticketId ? String(row.ticketId) : firstTicketIdFor(eventId),
     });
   };
 
@@ -343,28 +327,51 @@ export default function EventPage({ isAdmin }) {
     setIsSaving(true);
     setError(null);
     try {
-      if (!editingRegistration.userId) throw new Error("Please select an attendee.");
+      if (!editingRegistration.eventId) throw new Error("Please select an event.");
       if (!editingRegistration.ticketId) throw new Error("Please select a ticket for this event.");
       const payload = {
-        userId: Number(editingRegistration.userId),
-        attendanceStatus: editingRegistration.attendanceStatus,
         eventId: Number(editingRegistration.eventId),
         ticketId: Number(editingRegistration.ticketId),
       };
 
-      if (editingRegistration.id === null) {
-        await createEventRegistration(payload);
-        showToast("Attendee registered successfully!");
-      } else {
-        await updateEventRegistration(editingRegistration.id, payload);
-        showToast("Registration updated successfully!");
-      }
+      await createEventRegistration(payload);
+      showToast("Registered successfully!");
       setEditingRegistration(null);
       await loadAll();
     } catch (err) {
       setError(err.message);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleConfirmRegistration = async (rg) => {
+    setConfirmingRegId(rg.id);
+    setError(null);
+    try {
+      await confirmEventRegistration(rg.id);
+      showToast("Registration confirmed!");
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setConfirmingRegId(null);
+    }
+  };
+
+  const handleCancelRegistration = async () => {
+    if (!cancellingRegistration) return;
+    setIsCancelling(true);
+    setError(null);
+    try {
+      await cancelEventRegistration(cancellingRegistration.id);
+      showToast("Registration cancelled.");
+      setCancellingRegistration(null);
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsCancelling(false);
     }
   };
 
@@ -472,9 +479,11 @@ export default function EventPage({ isAdmin }) {
               </button>
             )
           ) : activeTab === "registrations" ? (
-            <button className="btn primary" onClick={openAddRegistration}>
-              + Register Attendee
-            </button>
+            !isAdmin && (
+              <button className="btn primary" onClick={openAddRegistration}>
+                Register
+              </button>
+            )
           ) : (
             isAdmin && (
               <button className="btn primary" onClick={openAddCategory}>
@@ -686,7 +695,7 @@ export default function EventPage({ isAdmin }) {
                   {visibleTickets.map((t) => (
                     <tr key={t.id}>
                       <td><strong>{t.name}</strong></td>
-                      <td>${Number(t.price).toLocaleString()}</td>
+                      <td>EGP {Number(t.price).toLocaleString()}</td>
                       <td>{t.eventTitle || "—"}</td>
                       {isAdmin && (
                       <td>
@@ -739,42 +748,50 @@ export default function EventPage({ isAdmin }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleRegistrations.map((rg) => (
-                    <tr key={rg.id}>
-                      <td><strong>{rg.userName}</strong></td>
-                      <td>{rg.eventTitle || "—"}</td>
-                      <td>{rg.ticketName || "Standard Entry"}</td>
-                      <td>
-                        <span className={pillClass(rg.attendanceStatus)}>
-                          {rg.attendanceStatus || "Registered"}
-                        </span>
-                      </td>
-                      <td>
-                        <div className="row-actions">
-                          <button
-                            className="btn-icon"
-                            title="Edit"
-                            onClick={() => openEditRegistration(rg)}
-                          >
-                            ✎
-                          </button>
-                          <button
-                            className="btn-icon"
-                            title="Delete"
-                            onClick={() =>
-                              setDeletingItem({
-                                type: "registration",
-                                id: rg.id,
-                                name: rg.userName,
-                              })
-                            }
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {visibleRegistrations.map((rg) => {
+                    const today = new Date().toISOString().slice(0, 10);
+                    const eventDate = rg.eventDate || "";
+                    const isBeforeEvent = Boolean(eventDate && today < eventDate);
+                    const isEventPassed = Boolean(eventDate && today > eventDate);
+                    const status = rg.attendanceStatus || "Registered";
+                    const isLocked = status === "Attended" || status === "Cancelled";
+                    return (
+                      <tr key={rg.id}>
+                        <td><strong>{rg.userName}</strong></td>
+                        <td>{rg.eventTitle || "—"}</td>
+                        <td>{rg.ticketName || "Standard Entry"}</td>
+                        <td>
+                          <span className={pillClass(status)}>
+                            {status}
+                          </span>
+                        </td>
+                        <td>
+                          <div className="row-actions">
+                            {isAdmin && status === "Registered" && !isEventPassed && !isLocked && (
+                              <button
+                                className="btn small primary"
+                                disabled={confirmingRegId !== null}
+                                onClick={() => handleConfirmRegistration(rg)}
+                              >
+                                {confirmingRegId === rg.id ? "Confirming…" : "Confirm"}
+                              </button>
+                            )}
+                            {!isAdmin && (status === "Registered" || status === "Confirmed") && isBeforeEvent && (
+                              <button
+                                className="btn small danger"
+                                onClick={() => setCancellingRegistration(rg)}
+                              >
+                                Cancel
+                              </button>
+                            )}
+                            {isLocked && (
+                              <span style={{ fontSize: "0.85rem", opacity: 0.65 }}>Locked</span>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {visibleRegistrations.length === 0 && (
                     <tr>
                       <td colSpan={5} className="empty">
@@ -1226,7 +1243,7 @@ export default function EventPage({ isAdmin }) {
               />
             </label>
             <label>
-              Price ($)
+              Price (EGP)
               <input
                 type="number"
                 min="0"
@@ -1276,29 +1293,7 @@ export default function EventPage({ isAdmin }) {
       {editingRegistration && (
         <div className="modal-backdrop">
           <form className="modal-card" onSubmit={saveRegistration}>
-            <h2>{editingRegistration.id ? "Edit Registration" : "Register Attendee"}</h2>
-            <label>
-              Attendee
-              <select
-                required
-                value={editingRegistration.userId}
-                onChange={(e) =>
-                  setEditingRegistration({
-                    ...editingRegistration,
-                    userId: e.target.value,
-                  })
-                }
-              >
-                <option value="" disabled>
-                  Select a user…
-                </option>
-                {users.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {userLabel(u)} (@{u.username}, {u.role})
-                  </option>
-                ))}
-              </select>
-            </label>
+            <h2>Register for Event</h2>
             <label>
               Event
               <select
@@ -1346,26 +1341,9 @@ export default function EventPage({ isAdmin }) {
                   .filter((t) => String(t.eventId) === String(editingRegistration.eventId))
                   .map((t) => (
                     <option key={t.id} value={t.id}>
-                      {t.name} (${t.price})
+                      {t.name} (EGP {t.price})
                     </option>
                   ))}
-              </select>
-            </label>
-            <label>
-              Attendance Status
-              <select
-                value={editingRegistration.attendanceStatus}
-                onChange={(e) =>
-                  setEditingRegistration({
-                    ...editingRegistration,
-                    attendanceStatus: e.target.value,
-                  })
-                }
-              >
-                <option value="Registered">Registered</option>
-                <option value="Confirmed">Confirmed</option>
-                <option value="Attended">Attended</option>
-                <option value="Cancelled">Cancelled</option>
               </select>
             </label>
             <div className="modal-actions">
@@ -1377,7 +1355,7 @@ export default function EventPage({ isAdmin }) {
                 Cancel
               </button>
               <button type="submit" className="btn primary" disabled={isSaving}>
-                {isSaving ? "Saving…" : "Save Registration"}
+                {isSaving ? "Registering…" : "Register"}
               </button>
             </div>
           </form>
@@ -1421,6 +1399,21 @@ export default function EventPage({ isAdmin }) {
       {/* ============================================================ */}
       {/* Confirm Delete Modal */}
       {/* ============================================================ */}
+      <ConfirmModal
+        isOpen={Boolean(cancellingRegistration)}
+        title="Cancel registration?"
+        message={
+          cancellingRegistration
+            ? `Cancel your registration for "${cancellingRegistration.eventTitle || "this event"}"? The status will change to Cancelled.`
+            : ""
+        }
+        confirmText="Cancel registration"
+        cancelText="Keep"
+        onConfirm={handleCancelRegistration}
+        onCancel={() => setCancellingRegistration(null)}
+        loading={isCancelling}
+      />
+
       {deletingItem && (
         <ConfirmModal
           title={`Delete ${deletingItem.type}`}

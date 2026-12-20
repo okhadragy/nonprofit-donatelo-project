@@ -3,6 +3,7 @@ package com.example.nonprofit.access_proxy;
 import com.example.nonprofit.dto.EventRegistrationRequest;
 import com.example.nonprofit.dto.EventRegistrationResponse;
 import com.example.nonprofit.services.EventRegistrationService;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -29,11 +30,19 @@ public class AdminEventRegistrationHandler {
     }
 
     public EventRegistrationResponse create(EventRegistrationRequest request) {
-        return real.create(request);
+        throw new AccessDeniedException("Admins cannot register on behalf of a user");
     }
 
     public EventRegistrationResponse update(Long id, EventRegistrationRequest request) {
         return real.update(id, request);
+    }
+
+    public EventRegistrationResponse confirm(Long id) {
+        return real.confirm(id);
+    }
+
+    public EventRegistrationResponse cancel(Long id) {
+        return real.cancel(id);
     }
 
     public void delete(Long id) {

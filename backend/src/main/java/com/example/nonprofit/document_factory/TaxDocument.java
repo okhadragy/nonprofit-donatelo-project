@@ -11,7 +11,7 @@ public class TaxDocument implements Document {
     public String generate() {
         return "Tax Document for Donation\n" +
                "Donor Name: " + donation.getDonor().getName() + "\n" +
-               "Donation Amount: $" + donation.getAmount() + "\n" +
+               "Donation Amount: EGP " + donation.getAmount() + "\n" +
                "Date: " + donation.getDate() + "\n" +
                "Donation Method: " + donation.getMethod() + "\n" +
                "Donation Type: " + donation.getDonationType().getName();

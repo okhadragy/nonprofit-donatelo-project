@@ -12,6 +12,10 @@ import {
 import ConfirmModal from "./ConfirmModal.jsx";
 
 const money = (value) => `EGP ${Number(value).toLocaleString()}`;
+const normalizeMethod = (method) => {
+  const key = (method || "").trim().toUpperCase();
+  return { CASH: "Cash", CARD: "Card", CHECK: "Check" }[key] || "Cash";
+};
 const statusClass = (status) => ({
   PENDING: "pill warn",
   COMPLETED: "pill good",
@@ -62,7 +66,7 @@ export default function DonationPage({ donors, donationTypes, onDonationAdded, i
     id: row.id,
     amount: row.amount,
     date: row.date,
-    method: row.method,
+    method: normalizeMethod(row.method),
     donorId: row.donorId != null ? String(row.donorId) : "",
     donationTypeId: row.donationTypeId != null ? String(row.donationTypeId) : "",
   });
@@ -201,7 +205,7 @@ export default function DonationPage({ donors, donationTypes, onDonationAdded, i
           <h1>Donations</h1>
           <p>{rows.length} records · pending donations need payment or receipt confirmation</p>
         </div>
-        <button className="btn primary" onClick={() => setEditing(blank())}>Add donation</button>
+        {!isAdmin && <button className="btn primary" onClick={() => setEditing(blank())}>Add donation</button>}
       </header>
 
       {error && <p className="donation-message error" role="alert">{error}</p>}
@@ -235,7 +239,7 @@ export default function DonationPage({ donors, donationTypes, onDonationAdded, i
                       <td><span className={statusClass(status)}>{displayStatus(status)}</span></td>
                       <td className="actions donation-actions">
                         {isPending && <button className="btn small" onClick={() => startEdit(row)}>Edit</button>}
-                        {isPending && isCard && (
+                        {isPending && isCard && !isAdmin && (
                           <button className="btn small primary" disabled={workingId !== null} onClick={() => payByCard(row)}>
                             {workingId === row.id ? "Processing…" : "Pay (simulation)"}
                           </button>

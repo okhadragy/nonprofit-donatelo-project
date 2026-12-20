@@ -53,6 +53,17 @@ public class EventRegistrationServiceProxy implements EventRegistrationOperation
     }
 
     @Override
+    public EventRegistrationResponse confirm(Long id) {
+        policy.requireAdmin();
+        return adminHandler.confirm(id);
+    }
+
+    @Override
+    public EventRegistrationResponse cancel(Long id) {
+        return isAdmin() ? adminHandler.cancel(id) : userHandler.cancel(id);
+    }
+
+    @Override
     public void delete(Long id) {
         if (isAdmin()) {
             adminHandler.delete(id);

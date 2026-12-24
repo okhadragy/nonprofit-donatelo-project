@@ -39,7 +39,7 @@ public class UserDonationHandler {
     }
 
     public DonationResponse create(DonationRequest request) {
-        User me = policy.requireRole("DONOR");
+        User me = policy.requireRole("DONOR", "VOLUNTEER");
         request.setDonorId(me.getId());
         return real.create(request);
     }

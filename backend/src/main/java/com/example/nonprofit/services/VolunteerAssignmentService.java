@@ -24,6 +24,8 @@ import com.example.nonprofit.repositories.VolunteerRepository;
 @Service
 public class VolunteerAssignmentService {
 
+    private static final double DEFAULT_EVENT_SHIFT_HOURS = 4.0;
+
     private final VolunteerAssignmentRepository assignmentRepository;
     private final VolunteerRepository volunteerRepository;
     private final EventRepository eventRepository;
@@ -54,6 +56,7 @@ public class VolunteerAssignmentService {
 
         List<VolunteerAssignmentResponse> responses = new ArrayList<>();
         for (VolunteerAssignment assignment : assignmentRepository.findByEventId(eventId)) {
+            syncComputedHours(assignment);
             responses.add(VolunteerAssignmentResponse.fromEntity(assignment));
         }
         return responses;
@@ -107,6 +110,7 @@ public class VolunteerAssignmentService {
 
         List<VolunteerAssignmentResponse> responses = new ArrayList<>();
         for (VolunteerAssignment assignment : assignmentRepository.findByVolunteerId(volunteerId)) {
+            syncComputedHours(assignment);
             responses.add(VolunteerAssignmentResponse.fromEntity(assignment));
         }
         return responses;
@@ -128,7 +132,7 @@ public class VolunteerAssignmentService {
                         HttpStatus.NOT_FOUND, "Role not found with id: " + request.getRoleId()));
 
         VolunteerAssignment assignment = new VolunteerAssignment(
-                request.getHoursWorked(),
+                computeHoursForEvent(event),
                 volunteer,
                 role,
                 event
@@ -154,7 +158,7 @@ public class VolunteerAssignmentService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Role not found with id: " + request.getRoleId()));
 
-        assignment.setHoursWorked(request.getHoursWorked());
+        assignment.setHoursWorked(computeHoursForEvent(event));
         assignment.setVolunteer(volunteer);
         assignment.setEvent(event);
         assignment.setRole(role);
@@ -185,9 +189,24 @@ public class VolunteerAssignmentService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "Role ID is required");
         }
-        if (request.getHoursWorked() < 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Hours worked cannot be negative");
+    }
+
+    private double computeHoursForEvent(Event event) {
+        if (event == null || event.getStatus() == null) {
+            return 0.0;
+        }
+        String status = event.getStatus().trim();
+        if ("Ongoing".equalsIgnoreCase(status) || "Completed".equalsIgnoreCase(status)) {
+            return DEFAULT_EVENT_SHIFT_HOURS;
+        }
+        return 0.0;
+    }
+
+    private void syncComputedHours(VolunteerAssignment assignment) {
+        double computed = computeHoursForEvent(assignment.getEvent());
+        if (Double.compare(assignment.getHoursWorked(), computed) != 0) {
+            assignment.setHoursWorked(computed);
+            assignmentRepository.save(assignment);
         }
     }
 }

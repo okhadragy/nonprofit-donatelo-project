@@ -12,6 +12,7 @@ import PaymentsPage from "./components/PaymentsPage.jsx";
 import BeneficiaryPage from "./components/BeneficiaryPage.jsx";
 import EventPage from "./components/EventPage.jsx";
 import VolunteerPage from "./components/VolunteerPage.jsx";
+import VolunteerProfilePage from "./components/VolunteerProfilePage.jsx";
 import ReportsPage from "./components/ReportsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import Announcement from "./components/Announcement.jsx";
@@ -156,8 +157,11 @@ export default function App() {
   }
 
   const isAdmin = currentUser?.role === "ADMIN";
-  const adminOnlyPage = page === "volunteers" || page === "beneficiaries";
-  const shownPage = adminOnlyPage && !isAdmin ? "overview" : page;
+  const isVolunteer = currentUser?.role === "VOLUNTEER";
+  const blockedPage =
+    (page === "beneficiaries" && !isAdmin) ||
+    (page === "volunteers" && !isAdmin && !isVolunteer);
+  const shownPage = blockedPage ? "overview" : page;
 
   return (
     <div className="app">
@@ -171,6 +175,7 @@ export default function App() {
         backend={backend}
         onRetry={checkBackend}
         isAdmin={currentUser?.role === "ADMIN"}
+        isVolunteer={isVolunteer}
       />
 
       <main>
@@ -195,6 +200,7 @@ export default function App() {
           <DonationPage
             donors={donors}
             donationTypes={donationTypes}
+            currentUser={currentUser}
             onDonationAdded={(donation) => donationSubject.notifyObservers(donation)}
             isAdmin={currentUser?.role === "ADMIN"}
             onOpenPayments={(donationId) => {
@@ -208,8 +214,8 @@ export default function App() {
           <BeneficiaryPage />
         ) : page === "events" ? (
           <EventPage isAdmin={isAdmin} />
-        ) : page === "volunteers" ? (
-          <VolunteerPage />
+        ) : shownPage === "volunteers" ? (
+          isAdmin ? <VolunteerPage /> : <VolunteerProfilePage currentUser={currentUser} />
         ) : page === "reports" ? (
           <ReportsPage isAdmin={currentUser?.role === "ADMIN"} />
         ) : (

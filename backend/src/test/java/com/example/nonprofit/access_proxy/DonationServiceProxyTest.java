@@ -5,6 +5,7 @@ import com.example.nonprofit.dto.DonationResponse;
 import com.example.nonprofit.models.users.Admin;
 import com.example.nonprofit.models.users.Donor;
 import com.example.nonprofit.models.users.User;
+import com.example.nonprofit.models.users.Volunteer;
 import com.example.nonprofit.services.DonationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
@@ -82,5 +83,18 @@ class DonationServiceProxyTest {
         request.setDonorId(99L);        proxy.create(request);
 
         assertEquals(7L, real.lastCreateRequest.getDonorId());
+    }
+
+    @Test
+    void volunteerCanDonateAsThemselves() throws Exception {
+        FakeDonationService real = new FakeDonationService();
+        User volunteer = withId(new Volunteer("Omar", "o@x.com", "omar", "pw"), 12L);
+        DonationServiceProxy proxy = proxyFor(real, volunteer);
+
+        DonationRequest request = new DonationRequest();
+        request.setDonorId(99L);
+        proxy.create(request);
+
+        assertEquals(12L, real.lastCreateRequest.getDonorId());
     }
 }

@@ -25,7 +25,7 @@ const statusClass = (status) => ({
 }[status] || "pill");
 const displayStatus = (status) => (status || "PENDING").toLowerCase();
 
-export default function DonationPage({ donors, donationTypes, onDonationAdded, isAdmin, onOpenPayments }) {
+export default function DonationPage({ donors, donationTypes, currentUser, onDonationAdded, isAdmin, onOpenPayments }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -58,7 +58,9 @@ export default function DonationPage({ donors, donationTypes, onDonationAdded, i
     amount: "",
     date: new Date().toISOString().slice(0, 10),
     method: "Cash",
-    donorId: donors.length ? String(donors[0].id) : "",
+    donorId: isAdmin
+      ? (donors.length ? String(donors[0].id) : "")
+      : (currentUser?.id != null ? String(currentUser.id) : ""),
     donationTypeId: donationTypes.length ? String(donationTypes[0].id) : "",
   });
 
@@ -278,12 +280,23 @@ export default function DonationPage({ donors, donationTypes, onDonationAdded, i
         <div className="overlay" onClick={() => setEditing(null)} onKeyDown={(e) => e.key === "Escape" && setEditing(null)}>
           <form className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} onSubmit={save}>
             <h2>{editing.id === null ? "Add donation" : "Edit pending donation"}</h2>
-            <label>Donor
-              <select value={editing.donorId} onChange={(e) => setEditing({ ...editing, donorId: e.target.value })}>
-                <option value="">— Select donor —</option>
-                {donors.map((donor) => <option key={donor.id} value={donor.id}>{donor.name}</option>)}
-              </select>
-            </label>
+            {isAdmin ? (
+              <label>Donor
+                <select value={editing.donorId} onChange={(e) => setEditing({ ...editing, donorId: e.target.value })}>
+                  <option value="">— Select donor —</option>
+                  {donors.map((donor) => <option key={donor.id} value={donor.id}>{donor.name}</option>)}
+                </select>
+              </label>
+            ) : (
+              <label>Donor
+                <input
+                  type="text"
+                  value={currentUser?.name || currentUser?.username || ""}
+                  readOnly
+                  disabled
+                />
+              </label>
+            )}
             <label>Amount (EGP)
               <input type="number" required min={0.01} step="0.01" autoFocus value={editing.amount} onChange={(e) => setEditing({ ...editing, amount: e.target.value })} />
             </label>

@@ -8,13 +8,20 @@ const statusText = {
 
 const adminOnlyPages = ["volunteers", "beneficiaries"];
 
-export default function Sidebar({ page, onNavigate, backend, onRetry, isAdmin }) {
+export default function Sidebar({ page, onNavigate, backend, onRetry, isAdmin, isVolunteer }) {
   const items = [
     ["overview", "Overview"],
-    ...Object.entries(resources).map(([k, c]) => [k, c.label]),
+    ...Object.entries(resources).map(([k, c]) => [
+      k,
+      k === "volunteers" && isVolunteer && !isAdmin ? "My Volunteering" : c.label,
+    ]),
     ["payments", "Payments"],
     ...(isAdmin ? [["reports", "Admin Reports"]] : []),
-  ].filter(([key]) => isAdmin || !adminOnlyPages.includes(key));
+  ].filter(([key]) => {
+    if (key === "beneficiaries") return isAdmin;
+    if (key === "volunteers") return isAdmin || isVolunteer;
+    return isAdmin || !adminOnlyPages.includes(key);
+  });
 
   return (
     <aside className="sidebar">

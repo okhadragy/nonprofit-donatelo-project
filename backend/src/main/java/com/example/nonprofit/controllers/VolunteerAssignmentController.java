@@ -43,7 +43,7 @@ public class VolunteerAssignmentController {
 
     @GetMapping("/volunteer/{volunteerId}")
     public List<VolunteerAssignmentResponse> getAssignmentsByVolunteer(@PathVariable Long volunteerId) {
-        policy.requireAdmin();
+        policy.requireOwnerOrAdmin(volunteerId);
         return volunteerAssignmentService.getAssignmentsByVolunteer(volunteerId);
     }
 

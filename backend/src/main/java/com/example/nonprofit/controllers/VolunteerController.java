@@ -36,7 +36,7 @@ public class VolunteerController {
 
     @GetMapping("/roles")
     public List<Role> getAllRoles() {
-        policy.requireAdmin();
+        policy.requireRole("VOLUNTEER");
         return volunteerService.getAllRoles();
     }
 
@@ -49,7 +49,7 @@ public class VolunteerController {
 
     @GetMapping("/qualifications")
     public List<Qualification> getAllQualifications() {
-        policy.requireAdmin();
+        policy.requireRole("VOLUNTEER");
         return volunteerService.getAllQualifications();
     }
 
@@ -74,7 +74,7 @@ public class VolunteerController {
 
     @GetMapping("/{id}")
     public VolunteerResponse getById(@PathVariable Long id) {
-        policy.requireAdmin();
+        policy.requireOwnerOrAdmin(id);
         return volunteerService.getVolunteerById(id);
     }
 
@@ -90,7 +90,7 @@ public class VolunteerController {
     public VolunteerResponse assignQualifications(
             @PathVariable Long id,
             @RequestBody List<Long> qualificationIds) {
-        policy.requireAdmin();
+        policy.requireOwnerOrAdmin(id);
         return volunteerService.assignQualifications(id, qualificationIds);
     }
 
@@ -98,7 +98,7 @@ public class VolunteerController {
     public VolunteerResponse assignRoles(
             @PathVariable Long id,
             @RequestBody List<Long> roleIds) {
-        policy.requireAdmin();
+        policy.requireOwnerOrAdmin(id);
         return volunteerService.assignRoles(id, roleIds);
     }
 

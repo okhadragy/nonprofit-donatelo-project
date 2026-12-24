@@ -325,7 +325,6 @@ export default function VolunteerPage() {
       eventId: Number(selectedEventId),
       volunteerId: volunteers[0] ? String(volunteers[0].id) : "",
       roleId: roles[0] ? String(roles[0].id) : "",
-      hoursWorked: 0,
     });
   };
 
@@ -335,7 +334,6 @@ export default function VolunteerPage() {
       eventId: assignment.eventId || Number(selectedEventId),
       volunteerId: String(assignment.volunteerId),
       roleId: String(assignment.roleId),
-      hoursWorked: assignment.hoursWorked || 0,
     });
   };
 
@@ -348,7 +346,6 @@ export default function VolunteerPage() {
         eventId: Number(assignmentModal.eventId),
         volunteerId: Number(assignmentModal.volunteerId),
         roleId: Number(assignmentModal.roleId),
-        hoursWorked: Number(assignmentModal.hoursWorked),
       };
 
       if (assignmentModal.id) {
@@ -628,14 +625,6 @@ export default function VolunteerPage() {
                       <td className="actions">
                         <button
                           className="btn small"
-                          style={{ background: "#e0f2fe", color: "#0369a1", fontWeight: 600 }}
-                          title="Assign roles and qualifications to this volunteer"
-                          onClick={() => openAssignVolunteerModal(v)}
-                        >
-                          Assign Roles & Skills
-                        </button>
-                        <button
-                          className="btn small"
                           title="View event assignment history"
                           onClick={() => openHistoryModal(v)}
                         >
@@ -704,10 +693,6 @@ export default function VolunteerPage() {
                 {selectedEventObj.status}
               </span>
             )}
-
-            <button className="btn primary" style={{ marginLeft: "auto" }} onClick={openAddAssignment}>
-              + Assign Volunteer
-            </button>
           </div>
 
           {/* Event Insights Banner (Roles present & Qualifications available) */}
@@ -835,7 +820,7 @@ export default function VolunteerPage() {
                             className="btn small"
                             onClick={() => openEditAssignment(a)}
                           >
-                            Edit Hours / Role
+                            Edit
                           </button>
                           <button
                             className="btn small danger"
@@ -1177,22 +1162,9 @@ export default function VolunteerPage() {
                 </select>
               </label>
 
-              <label style={{ marginTop: "10px" }}>
-                Hours Worked
-                <input
-                  type="number"
-                  step="0.5"
-                  min="0"
-                  required
-                  value={assignmentModal.hoursWorked}
-                  onChange={(e) =>
-                    setAssignmentModal({
-                      ...assignmentModal,
-                      hoursWorked: e.target.value,
-                    })
-                  }
-                />
-              </label>
+              <p style={{ marginTop: "10px", marginBottom: 0, fontSize: "0.85rem", color: "var(--muted)" }}>
+                Hours worked are calculated automatically from the event status (0 hrs while Planned, 4 hrs once Ongoing/Completed).
+              </p>
 
               <div className="modal-actions" style={{ marginTop: "16px" }}>
                 <button
